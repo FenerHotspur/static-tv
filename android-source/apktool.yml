@@ -1,0 +1,24 @@
+!!brut.androlib.meta.MetaInfo
+apkFileName: karli-ekran.apk
+compressionType: false
+doNotCompress:
+- arsc
+- png
+- js
+isFrameworkApk: false
+packageInfo:
+  forcedPackageId: '127'
+  renameManifestPackage: null
+sdkInfo:
+  minSdkVersion: '21'
+  targetSdkVersion: '29'
+sharedLibrary: false
+sparseResources: false
+usesFramework:
+  ids:
+  - 1
+  tag: null
+version: 2.10.0
+versionInfo:
+  versionCode: '8'
+  versionName: '0.8'

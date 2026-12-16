@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Static TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=VT323&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sıcak, nostaljik, oyunbaz; gece salonunda açık kalmış eski bir televizyon
+   IDEA: 70'ler ceviz kasalı tüplü TV + yanında kumanda; sayfa bir oturma odası duvarı
+   PICTURE: TV'nin kendisi — 4:3 kavisli ekran, hoparlör ızgarası, kanal düğmesi
+   COLOUR and TYPE: koyu kahve duvar, ceviz, kırmızı açma tuşu; Bungee logo, VT323 ekran yazıları, Rubik etiketler
+   LAYOUT: üstte küçük logo, ortada büyük TV, sağda kumanda (dar ekranda TV'nin altında) */
+:root{color-scheme:dark;--wall:#21160f;--wall2:#2c1d13;--ink:#f3e6d0;--mute:#bba98f;--red:#e3402b;--grn:#3bd16f;--yel:#f2c230;--blu:#3a7bd5;--ch:#b3202a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(circle at 50% 50%,#3a2617 0 9px,transparent 10px),radial-gradient(circle at 0 0,#2a1b11 0 9px,transparent 10px),radial-gradient(circle at 100% 100%,#2a1b11 0 9px,transparent 10px);background-size:44px 44px}
+.room{min-height:100%;display:flex;flex-direction:column;gap:18px;padding:clamp(14px,3vw,36px) max(4vw,12px);background:radial-gradient(ellipse 70% 60% at 45% 45%,rgba(80,120,170,var(--glow,0)),transparent 70%),linear-gradient(rgba(20,12,7,.55),rgba(10,6,3,.85))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;max-width:1240px;width:100%;margin:0 auto}
+h1{font:400 clamp(26px,4vw,40px)/1.05 Bungee,sans-serif;margin:0;color:var(--yel);text-shadow:3px 3px 0 var(--red)}
+header p{margin:0;color:var(--mute)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:clamp(16px,3vw,40px);align-items:center;max-width:1240px;width:100%;margin:0 auto}
+/* TV kasası */
+.tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(90px,13%,150px);gap:clamp(10px,2vw,22px);padding:clamp(12px,2.4vw,30px);border-radius:28px;
+ background:repeating-linear-gradient(97deg,rgba(0,0,0,.13) 0 3px,transparent 3px 11px),repeating-linear-gradient(93deg,rgba(255,220,170,.06) 0 2px,transparent 2px 17px),linear-gradient(160deg,#8a5129,#5a3016 60%,#43230f);
+ box-shadow:inset 0 2px 0 rgba(255,215,160,.35),inset 0 -6px 14px rgba(0,0,0,.5),0 30px 60px -20px #000,0 0 90px rgba(90,140,200,var(--glow,0))}
+.bezel{padding:clamp(8px,1.5vw,18px);border-radius:22px;background:linear-gradient(#1b1b1d,#0d0d0e);box-shadow:inset 0 0 0 2px #2c2c30,inset 0 8px 20px #000}
+.screen{position:relative;aspect-ratio:4/3;border-radius:7%/9%;overflow:hidden;background:#050605;isolation:isolate}
+.screen video,.screen canvas,.layer{position:absolute;left:0;top:0;inset:0;width:100%;height:100%}
+#ytf{border:0;display:none;z-index:1;background:#000}
+.screen.yton #ytf{display:block}
+.screen.yton video{visibility:hidden}
+.screen video{object-fit:contain;background:#000}
+.screen video.bg{visibility:hidden}
+#snow{image-rendering:pixelated;opacity:0;transition:opacity .12s}
+#snow.on{opacity:1}
+.crt1::after,.crt2::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9}
+.crt1::after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0,rgba(0,0,0,.07) 2px,transparent 2px,transparent 6px),radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.38) 100%)}
+.crt2::after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6) 100%);animation:flick 4s steps(40) infinite}
+.screen video{object-fit:fill}
+#clock{top:5%;left:5%;font-size:clamp(16px,2.4vw,30px);color:rgba(255,255,255,.75)}
+#logoBug{bottom:6%;right:5%;font:400 clamp(12px,1.8vw,22px)/1 Bungee,sans-serif;color:rgba(255,255,255,.4);text-shadow:none}
+html.tv *:focus{outline:none}
+@keyframes flick{50%{opacity:.85}}
+.osd{position:absolute;z-index:6;font:400 clamp(20px,4.2vw,44px)/1 VT323,monospace;color:var(--grn);text-shadow:2px 2px 0 #000,0 0 8px rgba(60,220,120,.6);opacity:0;transition:opacity .25s;pointer-events:none}
+.osd.on{opacity:1}
+#chOsd{top:6%;right:6%;text-align:right}
+#chOsd small{display:block;font-size:.55em}
+#volOsd{bottom:8%;left:8%;right:8%}
+#volOsd b{display:inline-block;width:3.2%;height:.6em;margin-right:.6%;background:var(--grn);vertical-align:middle}
+#volOsd b.off{background:rgba(60,220,120,.2)}
+#adTag{top:6%;left:6%;font-size:clamp(16px,2.6vw,26px);color:#fff;background:rgba(0,0,0,.55);padding:2px 8px}
+.third{position:absolute;z-index:6;left:5%;bottom:7%;max-width:80%;padding:.5em .9em;background:linear-gradient(90deg,var(--ch),rgba(0,0,0,.75));border-left:6px solid var(--yel);color:#fff;opacity:0;transform:translateX(-12px);transition:.4s;pointer-events:none}
+.third.on{opacity:1;transform:none}
+.third span{display:block;font:400 clamp(14px,2.2vw,22px)/1 VT323,monospace;color:var(--yel)}
+.third strong{font:600 clamp(15px,2.4vw,26px)/1.15 Rubik,sans-serif}
+.card{z-index:5;display:none;place-content:center;text-align:center;gap:.4em;padding:8%;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ch) 75%,#fff),var(--ch) 45%,#140606);color:#fff}
+.card.on{display:grid}
+.card .logo{font:400 clamp(18px,3.4vw,34px)/1 Bungee,sans-serif;color:var(--yel);text-shadow:3px 3px 0 #000}
+.card .big{font:400 clamp(30px,6.5vw,70px)/1 VT323,monospace}
+.card .sub{font:600 clamp(15px,2.6vw,26px)/1.2 Rubik,sans-serif;text-wrap:balance}
+.bars{z-index:7;display:none;background:linear-gradient(90deg,#c0c0c0 0 14.28%,#c0c000 0 28.56%,#00c0c0 0 42.84%,#00c000 0 57.12%,#c000c0 0 71.4%,#c00000 0 85.68%,#0000c0 0)}
+.bars.on{display:block}
+.menu{z-index:8;display:none;align-items:center;padding:4%;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent 70%)}
+.menu.on{display:flex}
+.mbox{max-height:92%;overflow:hidden auto;scrollbar-width:none;background:rgba(6,8,12,.93);border:3px solid var(--yel);padding:.8em 1em;min-width:min(52%,560px);font:400 clamp(16px,2.6vw,32px)/1.15 VT323,monospace;color:#fff;box-shadow:8px 8px 0 rgba(0,0,0,.5)}
+.mbox h2{margin:0 0 .35em;font:400 .9em/1 Bungee,sans-serif;color:var(--yel)}
+.mbox ul{list-style:none;margin:0;padding:0}
+.mbox li{padding:.1em .4em;cursor:pointer;display:flex;justify-content:space-between;gap:1em;white-space:nowrap}
+.mbox li span+span{color:var(--grn)}
+.mbox li.sep{border-top:2px dashed rgba(255,255,255,.3);margin-top:.25em;padding-top:.25em}
+.mbox li.sel{background:var(--yel);color:#000}.mbox li.sel span+span{color:#000}
+.mbox p{margin:.5em 0 0;color:#9aa;font-size:.7em}
+.plexbox{z-index:9;display:none;place-content:center;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2410,#060606 75%);color:#fff;font:400 clamp(16px,2.6vw,30px)/1.2 VT323,monospace;padding:4%}
+.plexbox.on{display:grid}
+.plexbox h2{margin:0 0 .4em;font:400 1em/1 Bungee,sans-serif;color:#e5a00d}
+.plexbox p{margin:.15em 0}
+.plexbox .url{font-size:1.5em;color:#e5a00d}
+.plexbox .code{font-size:3.4em;letter-spacing:.25em;margin:.15em 0;color:#fff;text-shadow:0 0 18px rgba(229,160,13,.6)}
+.plexbox .msg{color:var(--grn);min-height:1.2em}
+.plexbox .hint{color:#888;font-size:.7em;margin-top:.6em}
+.standby{z-index:5;display:none;place-content:center;text-align:center;gap:.3em;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px),radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ch) 55%,#222),#0b0b0b 75%);color:#fff}
+.standby.on{display:grid}
+.standby b{font:400 clamp(28px,6vw,64px)/1 VT323,monospace;letter-spacing:.04em;text-shadow:3px 3px 0 #000}
+.standby small{font:400 clamp(16px,2.8vw,28px)/1 VT323,monospace;color:var(--yel);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+#buf{bottom:6%;right:6%;font-size:clamp(16px,2.4vw,24px);color:#fff;background:rgba(0,0,0,.55);padding:2px 8px}
+.bars div{position:absolute;inset:30% 34%;border-radius:50%;background:#111;border:4px solid #fff;display:grid;place-content:center;text-align:center;font:400 clamp(12px,2.2vw,22px)/1.1 Bungee,sans-serif;color:#fff}
+.off-msg{z-index:8;display:grid;place-content:center;text-align:center;padding:10%;color:#7d8a80;font:400 clamp(18px,3vw,30px)/1.2 VT323,monospace;background:#050605}
+.dot{z-index:8;display:none;background:#000}
+.dot.on{display:block}
+.dot.on::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#fff;box-shadow:0 0 30px #fff;animation:shut .45s ease-in forwards}
+@keyframes shut{60%{left:48%;right:48%;height:4px}100%{left:50%;right:50%;height:0;opacity:0}}
+.screen.booting video,.screen.booting canvas{animation:boot .5s ease-out}
+@keyframes boot{from{transform:scaleY(.01);filter:brightness(3)}}
+/* teletext rehber */
+.guide{z-index:8;display:none;background:#000;color:#fff;font:400 clamp(13px,2.3vw,24px)/1.12 VT323,monospace;padding:3% 4%;overflow:hidden}
+.guide.on{display:block}
+.guide .hd{display:flex;justify-content:space-between;color:var(--yel);margin-bottom:.4em}
+.guide .ttl{background:var(--blu);color:#fff;padding:.1em .4em;margin-bottom:.5em;font-family:Bungee,sans-serif;font-size:.9em}
+.guide .chn{color:#000;padding:0 .3em;margin-top:.45em;display:inline-block}
+.guide .row{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:.5em;white-space:nowrap}
+.guide .row i{font-style:normal;color:#5ff;overflow:hidden;text-overflow:ellipsis}
+.guide .row.now i{color:#fff}
+.guide .row.now b{color:var(--grn)}
+.guide .ft{position:absolute;left:4%;right:4%;bottom:3%;display:flex;gap:1em;flex-wrap:wrap}
+.side{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 4px}
+.grille{width:100%;flex:1;min-height:120px;border-radius:12px;background:repeating-linear-gradient(0deg,#2a170b 0 3px,#4a2a14 3px 6px);box-shadow:inset 0 3px 10px #000}
+.knob{width:clamp(56px,9vw,86px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:conic-gradient(from 0deg,#cfc6b8,#8d857a,#e9e1d4,#7d756b,#cfc6b8);box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 0 0 6px rgba(0,0,0,.18);position:relative;transition:transform .3s}
+.knob::after{content:"";position:absolute;left:50%;top:6%;width:4px;height:30%;margin-left:-2px;background:#222;border-radius:2px}
+.knob:focus-visible,.remote button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.lamp{width:12px;height:12px;border-radius:50%;background:#3a1a10;box-shadow:inset 0 1px 2px #000}
+.lamp.on{background:#ff4d2e;box-shadow:0 0 10px #ff4d2e}
+/* kumanda */
+.remote{background:linear-gradient(#2d2d31,#18181b);border-radius:40px 40px 28px 28px;padding:24px 18px 26px;box-shadow:inset 0 2px 0 #49494f,0 24px 40px -12px #000;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.remote .eye{grid-column:1/-1;height:10px;border-radius:5px;background:#3b0f0f;margin:0 30% 6px}
+.remote button{min-height:44px;border:0;border-radius:12px;background:#3e3e44;color:#eee;font:600 14px/1 Rubik,sans-serif;cursor:pointer;box-shadow:0 3px 0 #0b0b0c;transition:transform .06s}
+.remote button:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0b0c}
+.remote .pw{grid-column:3;background:var(--red);border-radius:50%;aspect-ratio:1;min-height:0;width:48px;justify-self:end}
+.remote .wide{grid-column:span 3}
+.remote .c2{grid-column:span 1}
+.remote .tt{font-size:11px;color:#111}
+.remote .r{background:#d8392b;color:#fff}.remote .g{background:#2fa85a}.remote .y{background:#e9b92b}.remote .b{background:#2f68c4;color:#fff}
+.remote .mn{background:#f2c230;color:#111}
+.remote .brand{grid-column:1/-1;text-align:center;font:400 13px/1 Bungee,sans-serif;color:#77777f;margin-top:4px}
+.remote .lbl{grid-column:1/-1;font-size:12px;color:#8b8b93;text-align:center;margin-top:2px}
+footer{max-width:1240px;width:100%;margin:0 auto;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 22px}
+footer kbd{font:400 15px VT323,monospace;background:#3a2718;border-radius:4px;padding:0 5px;color:var(--ink)}
+footer a{color:var(--yel)}
+@media(max-width:860px){.set{grid-template-columns:minmax(0,1fr)}.remote{grid-template-columns:repeat(6,minmax(0,1fr));border-radius:22px;padding:14px}.remote .pw{grid-column:6;grid-row:1;width:44px}.remote .eye,.remote .brand,.remote .lbl{display:none}.remote .wide{grid-column:span 2}}
+@media(max-width:600px){.tv{grid-template-columns:minmax(0,1fr);border-radius:18px}.side{display:none}.remote{grid-template-columns:repeat(4,minmax(0,1fr))}.remote .pw{grid-column:4}.remote .wide{grid-column:span 2}}
+/* Android TV modu: ekran tüm televizyonu kaplar */
+html.tv,html.tv body{background:#000;overflow:hidden}
+html.tv .room{padding:0;background:#000}
+html.tv header,html.tv footer,html.tv .remote,html.tv .side{display:none}
+html.tv .set{display:block;max-width:none}
+html.tv .tv{display:block;padding:0;background:#000;box-shadow:none;border-radius:0}
+html.tv .bezel{padding:0;background:#000;box-shadow:none;border-radius:0}
+html.tv .screen{position:fixed;left:0;top:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:2}
+html.cab,html.cab body{overflow:hidden;height:100%}
+html.cab header,html.cab footer,html.cab .remote{display:none}
+html.cab .room{position:fixed;left:0;top:0;width:100%;height:100%;padding:0;display:flex;align-items:center;justify-content:center}
+html.cab .set{display:block;max-width:none;width:auto;margin:0}
+html.tv .screen.round{border-radius:3%/5%}
+@media(prefers-reduced-motion:reduce){.crt2::after{animation:none}.third{transition:none}.dot.on::before,.screen.booting video{animation:none}}
+</style>
+</head>
+<body>
+<div class="room" id="room">
+ <header><h1>Static TV</h1><p>Non-stop retro TV from archive.org. Channels run on real time, so you tune in mid-show, just like the old days.</p></header>
+ <main class="set">
+  <section class="tv" aria-label="Television">
+   <div class="bezel">
+    <div class="screen crt1" id="screen">
+     <video id="vid" playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAAAAACw="></video>
+     <iframe id="ytf" class="layer" allow="autoplay; encrypted-media" tabindex="-1" title="YouTube"></iframe>
+     <canvas id="snow" width="160" height="120"></canvas>
+     <div class="layer card" id="card"><div class="logo" id="cardLogo"></div><div class="big" id="cardBig"></div><div class="sub" id="cardSub"></div></div>
+     <div class="layer bars" id="bars"><div>STATIC<br>TV</div></div>
+     <div class="layer guide" id="guide" aria-live="polite"></div>
+     <div class="osd" id="chOsd"></div>
+     <div class="osd" id="volOsd"></div>
+     <div class="osd" id="clock"></div>
+     <div class="osd" id="logoBug"></div>
+     <div class="osd" id="adTag">COMMERCIAL</div>
+     <div class="layer menu" id="menu"><div class="mbox"><h2>Menu</h2><ul id="mlist"></ul><p>▲▼ choose · OK select · BACK close</p></div></div>
+     <div class="layer standby" id="standby"><b id="sbBig">PLEASE STAND BY</b><small id="sbSmall">Tuning in…</small></div>
+     <div class="layer plexbox" id="plexbox"><div><h2>Link your Plex server</h2><p>On your phone or computer, go to</p><p class="url">plex.tv/link</p><p>and enter this code:</p><div class="code" id="pxCode">····</div><p class="msg" id="pxMsg"></p><p class="hint">BACK to close</p></div></div>
+     <div class="osd" id="buf">● BUFFERING</div>
+     <div class="third" id="third"><span id="thirdK"></span><strong id="thirdT"></strong></div>
+     <div class="layer dot" id="dot"></div>
+     <div class="layer off-msg" id="offMsg">The TV is off.<br>Press the red button on the remote<br>or press P.</div>
+    </div>
+   </div>
+   <div class="side">
+    <div class="lamp" id="lamp" title="Power light"></div>
+    <button class="knob" id="knob" aria-label="Channel knob: next channel"></button>
+    <div class="grille" aria-hidden="true"></div>
+   </div>
+  </section>
+  <nav class="remote" aria-label="Remote control">
+   <div class="eye"></div>
+   <button class="pw" data-a="power" aria-label="Power on / off">⏻</button>
+   <button data-a="d1">1</button><button data-a="d2">2</button><button data-a="d3">3</button>
+   <button data-a="d4">4</button><button data-a="d5">5</button><button data-a="d6">6</button>
+   <button data-a="d7">7</button><button data-a="d8">8</button><button data-a="d9">9</button>
+   <button class="mn" data-a="menu">MENU</button><button data-a="d0">0</button><button data-a="last" aria-label="Previous channel">LAST</button>
+   <button class="wide" data-a="chUp">CH ▲</button><button class="wide" data-a="chDown">CH ▼</button>
+   <button data-a="volDown" aria-label="Volume down">VOL −</button><button data-a="mute">MUTE</button><button data-a="volUp" aria-label="Volume up">VOL +</button>
+   <div class="lbl">Teletext keys</div>
+   <button class="tt r c2" data-a="guide">GUIDE</button><button class="tt g c2" data-a="crt">CRT</button><button class="tt y c2" data-a="info">INFO</button>
+   <button class="tt b wide" data-a="full">FULL SCREEN</button>
+   <div class="brand">STATIC TV</div>
+  </nav>
+ </main>
+ <footer>
+  <span>Shortcuts: <kbd>P</kbd> power · <kbd>↑</kbd><kbd>↓</kbd> channel · <kbd>0</kbd>–<kbd>9</kbd> channel number · <kbd>L</kbd> last channel · <kbd>Enter</kbd>/<kbd>O</kbd> menu · <kbd>←</kbd><kbd>→</kbd> volume · <kbd>M</kbd> mute · <kbd>G</kbd> guide · <kbd>C</kbd> CRT effect · <kbd>F</kbd> full screen</span>
+  <span>Content: <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>, collections marked public domain.</span>
+ </footer>
+</div>
+<script>
+{
+const A='https://archive.org/download/';
+const FILMS=[
+["his_girl_friday","his_girl_friday_512kb.mp4",5505,"His Girl Friday",1940],
+["house_on_haunted_hill_ipod","house_on_haunted_hill_512kb.mp4",4483,"House on Haunted Hill",1959],
+["reefer_madness1938","reefer_madness1938_512kb.mp4",4098,"Reefer Madness",1938],
+["gullivers_travels1939","gullivers_travels1939_512kb.mp4",4360,"Gulliver's Travels",1939],
+["ThePhantomoftheOpera","Phantom_of_the_Opera_512kb.mp4",6389,"The Phantom of the Opera",1925],
+["DasKabinettdesDoktorCaligariTheCabinetofDrCaligari","The_Cabinet_of_Dr._Caligari_512kb.mp4",3061,"Das Cabinet des Dr. Caligari",1920],
+["lost_world","lost_world_512kb.mp4",4085,"The Lost World",1925],
+["Killers_from_space","Killers_from_space_512kb.mp4",4255,"Killers from Space",1954],
+["suddenly","suddenly_512kb.mp4",4533,"Suddenly",1954],
+["dressed_to_kill","dressed_to_kill_512kb.mp4",4290,"Dressed to Kill",1946],
+["my_favorite_brunette","my_favorite_brunette_512kb.mp4",5212,"My Favorite Brunette",1947],
+["TheStranger_0","The_Stranger_512kb.mp4",5473,"The Stranger",1946],
+["20000LeaguesUndertheSea","20000_Leagues_Under_the_Sea_512kb.mp4",5922,"20,000 Leagues Under the Sea",1916],
+["JungleBook","Jungle_Book_512kb.mp4",6295,"Jungle Book",1942]];
+const TOONS=[
+["popeye_patriotic_popeye","popeye_patriotic_popeye_512kb.mp4",363,"Patriotic Popeye",1957],
+["popeye_private_eye_popeye","popeye_private_eye_popeye_512kb.mp4",393,"Private Eye Popeye",1954],
+["popeye_shuteye_popeye","popeye_shuteye_popeye_512kb.mp4",382,"Shuteye Popeye",1952],
+["popeye_i_dont_scare","popeye_i_dont_scare_512kb.mp4",367,"Popeye: I Don't Scare",1956],
+["the_big_bad_wolf","the_big_bad_wolf_512kb.mp4",499,"The Big Bad Wolf",null],
+["FLIP_FROG-FIDDLESTICKS","FLIP_FROG-FIDDLESTICKS_DVD_512kb.mp4",372,"Flip the Frog: Fiddlesticks",1930],
+["popeye_taxi-turvey","popeye_taxi-turvey_512kb.mp4",363,"Popeye: Taxi-Turvy",1954],
+["bb_snow_white","bb_snow_white_512kb.mp4",424,"Betty Boop: Snow White",1933],
+["bb_minnie_the_moocher","bb_minnie_the_moocher_512kb.mp4",466,"Betty Boop: Minnie the Moocher",1932],
+["popeye_fright_to_the_finish","popeye_fright_to_the_finish_512kb.mp4",381,"Popeye: Fright to the Finish",1954],
+["popeye_the_sailor_ancient_fantasy","popeye_the_sailor_ancient_fantasy_512kb.mp4",407,"Popeye: Ancient Fistory",1952],
+["popeye_big_bad_sinbad","popeye_big_bad_sinbad_512kb.mp4",303,"Popeye: Big Bad Sinbad",1952],
+["superman_the_mechanical_monsters","superman_the_mechanical_monsters_512kb.mp4",615,"Superman: The Mechanical Monsters",1941],
+["mighty_mouse_wolf_wolf","mighty_mouse_wolf_wolf_512kb.mp4",372,"Mighty Mouse: Wolf! Wolf!",null],
+["superman_electric_earthquake","superman_electric_earthquake_512kb.mp4",523,"Superman: Electric Earthquake",1942],
+["the_cobweb_hotel","the_cobweb_hotel_512kb.mp4",473,"The Cobweb Hotel",1936],
+["superman_eleventh_hour","superman_eleventh_hour_512kb.mp4",479,"Superman: Eleventh Hour",1942],
+["bb_and_grampy","bb_and_grampy_512kb.mp4",419,"Betty Boop and Grampy",1935],
+["felix_the_cat_the_goos_that_laid_the_golden_egg","felix_the_cat_the_goos_that_laid_the_golden_egg_512kb.mp4",429,"Felix the Cat: The Goose That Laid the Golden Egg",1936],
+["gabby_alls_well","gabby_alls_well_512kb.mp4",393,"Gabby: All's Well",1941],
+["bb_bamboo_isle","bb_bamboo_isle_512kb.mp4",487,"Betty Boop: Bamboo Isle",1932],
+["bb_rise_to_fame","bb_rise_to_fame_512kb.mp4",528,"Betty Boop's Rise to Fame",1934],
+["noveltoon_the_stupidstitious_cat","noveltoon_the_stupidstitious_cat_512kb.mp4",380,"The Stupidstitious Cat",1946],
+["Betty_Boop_for_President_1932","Betty_Boop_for_President_1932_512kb.mp4",390,"Betty Boop for President",1932]];
+const ADS=[
+["KelloggsSugarFrostedFlakesCereal1976","Kellogg's Sugar Frosted Flakes Cereal (1976).mp4",30,"Kellogg's Sugar Frosted Flakes",1976],
+["UNIVAC-AD-2","UNIVAC2_512kb.mp4",28,"UNIVAC computer ad",1956],
+["DuMont_Set_Commercial","Television_Set_Commercial_512kb.mp4",91,"DuMont television sets",1949],
+["1958ILoveLucyFordCommercials","1958 I Love Lucy Ford Commercials.mp4",205,"I Love Lucy Ford commercials",1958],
+["Sugar_Crisps_Ad1","Post_Sugar_Crisp_512kb.mp4",100,"Post Sugar Crisp",null],
+["DeSoto5","DeSoto5_512kb.mp4",82,"1955 DeSoto",1955],
+["DeSoto4","DeSoto4_512kb.mp4",88,"DeSoto automobiles",null],
+["Coke_Commercial","Coke_Commercial_512kb.mp4",57,"Coca-Cola",1954],
+["ShastaSodaCommercial-Frankenstein","Commercial-ShastaFrankenstein_512kb.mp4",56,"Shasta gazoz: Frankenstein",null],
+["Univac_Commercial_Classic_Old_Vintage","Univac_Commercial.mp4",179,"UNIVAC computer ad",1956],
+["psa_retro_pollution_640","psa_retro_pollution_640.mp4",61,"PSA: pollution",1971],
+["Car_Commericals_1966-1970","Commercial_-_1968_Ford_Mustang_GT-CS_512kb.mp4",22,"1968 Ford Mustang GT/CS",1968],
+["Car_Commericals_1966-1970","Commercial_-_1969_Pontiac_GTO_Judge_-_Paul_Revere_And_The_Raiders_512kb.mp4",24,"1969 Pontiac GTO Judge",1969],
+["Car_Commericals_1966-1970","Commercial_-_1967_Opel_Kadett_512kb.mp4",30,"1967 Opel Kadett",1967],
+["Car_Commericals_1966-1970","Commercial_-_1966_Plymouth_V.I.P_512kb.mp4",30,"1966 Plymouth VIP",1966],
+["Car_Commericals_1966-1970","Commercial_-_1966_Plymouth_Barracuda_512kb.mp4",31,"1966 Plymouth Barracuda",1966],
+["Car_Commericals_1966-1970","Commercial_-_1969_Plymouth_Satellite_512kb.mp4",31,"1969 Plymouth Satellite",1969],
+["Promo_Jetsons_ABC-TV_1963","Promo_Jetsons_ABC-TV_1963_512kb.mp4",60,"The Jetsons promo",1963],
+["GE_Dish_Washer","GE_Dish-Washer_512kb.mp4",74,"General Electric dishwasher",1952],
+["lionel01","toycommercial003_512kb.mp4",60,"Lionel toy train: missile car",1962],
+["ctvc","ctvc_DESOTO_512kb.mp4",10,"DeSoto",null],
+["ctvc","ctvc_LNM02_512kb.mp4",13,"Classic commercial",null],
+["ctvc","ctvc_HALO_512kb.mp4",30,"Halo shampoo",null],
+["ctvc","ctvc_MILKOMAG_512kb.mp4",30,"Milk of Magnesia",null],
+["ctvc","ctvc_SOFTIQUE_512kb.mp4",30,"Softique",null],
+["ctvc","ctvc_TORNADO_512kb.mp4",30,"Tornado",null]];
+
+const V=(x,ad)=>({k:'v',id:x[0],f:x[1],d:x[2],t:x[3],y:x[4],ad:!!ad});
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const P80=[
+["1985-alien-lottery-final-edit", "1985 Alien Lottery Final Edit.mp4", 3353, "1985 TV commercials: Alien Lottery edition", 1985],
+["a-bunch-of-retro-80s-commercials-1080p-60", "A Bunch Of RETRO 80s Commercials1080p60.ia.mp4", 1199, "A bunch of retro 80s commercials", null],
+["80sCommercialCompilationVol1.", "80s Commercial Compilation Vol 1..mp4", 370, "80s commercial compilation, vol. 1", null],
+["80sCommercialsCompilationVol2", "80s Commercials Compilation Vol2.mp4", 752, "80s commercial compilation, vol. 2", null],
+["1989-soap-opera-commercials-abc-nbc", "1989 Soap Opera Commercials (ABC NBC).mp4", 1083, "ABC & NBC daytime commercials and promos", 1989],
+["80-s-commercials-vol-4.-title-1", "80S_COMMERCIALS_VOL_4.Title1.mp4", 3468, "80s commercials: toys", null],
+["80-s-commercials-vol-1.-title-2", "80S_COMMERCIALS_VOL_1.Title2.mp4", 2312, "80s commercials, vol. 1 part 2", null],
+["80-s-commercials-vol-1.-title-3", "80S_COMMERCIALS_VOL_1.Title3.mp4", 2370, "80s commercials, vol. 1 part 3", null],
+["1986-wnyw-5-fox-commercials-compilation", "1986 WNYW 5 Fox Commercials Compilation.mp4", 1008, "New York City commercials (WNYW)", 1986],
+["nbc-cartoon-block-with-commercials-1987-vhs-rip", "NBC Cartoon Block with Commercials 1987 VHS Rip.mp4", 10764, "NBC Saturday morning cartoon block", 1987],
+["1987Commercials1", "1987 Commercials1.ia.mp4", 1715, "December 1987 commercials", 1987],
+["cbs-commercials-from-june-29-1985", "CBS commercials from June 29, 1985.ia.mp4", 539, "CBS commercials, June 29", 1985],
+["1HOUROfMTVMusicTelevisionFromJune1985WithVJsNinaBlackwoodU0026AlanHunter0BBrOL6PdPNTJoNzY0UU1zSWM", "1 HOUR of MTV Music Television from June 1985 with VJs Nina Blackwood _u0026 Alan Hunter-0B-br-O_L6PdPNTJoNzY0UU1zSWM.mp4", 3803, "MTV with VJs Nina Blackwood & Alan Hunter", 1985],
+["late-1980s-commercials-from-a-vhs-tape-i-found-at-my-parents-house-in-toledo-ohio", "Late 1980s commercials from a VHS tape I found at my parents' house in Toledo, Ohio.mp4", 1749, "Late 80s commercials from an old VHS tape", null]];
+const P90=[
+["randomshowsonoldvhs", "2023-01-25 01-03-53.ia.mp4", 22259, "Random shows from a 1997 VHS tape", 1997],
+["youtube-DX45LfPnJGA", "CRAZY_90S_TV_COMMERCIALS-DX45LfPnJGA.mp4", 363, "Crazy 90s TV commercials", null],
+["some-90s-commercials-1993", "Some 90s Commercials (1993).mp4", 493, "A&E commercials", 1993],
+["65NBCPromos199293", "65 NBC Promos 1992-93.mp4", 1009, "NBC promos 1992-93", 1992],
+["cartoon-network-block-july-1995-with-commercials", "Cartoon Network Block  July 1995 With Commercials.mp4", 22106, "Cartoon Network block, July 1995", 1995],
+["fox-kids-saturday-morning-cartoons-1995full-episodes-with-commercials", "Fox Kids Saturday Morning Cartoons 1995 Full Episodes with Commercials Part 2.ia.mp4", 19171, "Fox Kids Saturday morning", 1995],
+["fox-kids-saturday-morning-cartoons-1996-full-episodes-with-commercials", "Fox Kids Saturday Morning Cartoons -1996-Full Episodes with Commercials Part 2.ia.mp4", 6965, "Fox Kids Saturday morning", 1996],
+["capture-a-791", "CaptureA_791.mp4", 803, "USA Network late-night commercials", 1995],
+["march-11-1991-nbc-lethal-weapons-commercials", "March 11, 1991 NBC Lethal Weapons Commercials .mp4", 1398, "NBC commercials, March 11", 1991],
+["HGTVMidLate90sCommercialsTape107", "HGTV - Mid-Late 90s Commercials.mp4", 115, "HGTV commercials", null],
+["youtube-Eg1UCGj6pZ0", "Eg1UCGj6pZ0.mp4", 1027, "YTV / Kids' WB commercials and segments", 1999],
+["fox-kids-abc-saturday-morning-nypd-blue-commercials-1995-1996", "Fox Kids ABC Saturday Morning NYPD Blue Commercials 1995-1996.mp4", 4911, "Saturday morning cartoon commercials", 1995],
+["commercials-nick-jr-1996", "commercials - Nick Jr - 1996.mp4", 95, "Nick Jr. commercials", 1996]];
+const A80=[
+["1988variouscommercials", "1988 AG Robert Abrams Abspestice PSA Commercial.ia.mp4", 30, "AG Robert Abrams Abspestice PSA", 1988],
+["1988variouscommercials", "1988 ALPO Lite Dog Food Commercial.ia.mp4", 16, "ALPO Lite Dog Food", 1988],
+["1988variouscommercials", "1988 Betrayed Movie Promo Commercial.ia.mp4", 17, "Betrayed Movie Promo", 1988],
+["1988variouscommercials", "1988 Breyers Vanilla Ice Cream Commercial.ia.mp4", 31, "Breyers Vanilla Ice Cream", 1988],
+["1988variouscommercials", "1988 Butterball Meats Commercial.ia.mp4", 15, "Butterball Meats", 1988],
+["1988variouscommercials", "1988 CBS Sunday Movie Alice In Wonderland Commercial.ia.mp4", 30, "CBS Sunday Movie Alice In Wonderland", 1988],
+["1988variouscommercials", "1988 Contac Allergy Meds Commercial.ia.mp4", 15, "Contac Allergy Meds", 1988],
+["1988variouscommercials", "1988 Disney School's Open Drive Safely PSA.ia.mp4", 30, "Disney School's Open Drive Safely PSA", 1988],
+["1988variouscommercials", "1988 First Impressions Premiere Commercial.ia.mp4", 20, "First Impressions Premiere", 1988],
+["1988variouscommercials", "1988 Ford Probe GT Car Commercial.ia.mp4", 30, "Ford Probe GT Car", 1988],
+["1988variouscommercials", "1988 Hyundai Car Commercial.ia.mp4", 30, "Hyundai Car", 1988],
+["1988variouscommercials", "1988 Imodium AD Commercial.ia.mp4", 31, "Imodium AD", 1988],
+["1988variouscommercials", "1988 KFC Chicken Sale Commercial.ia.mp4", 30, "KFC Chicken Sale", 1988],
+["1988variouscommercials", "1988 Lady Speed Stick Commercial.ia.mp4", 20, "Lady Speed Stick", 1988],
+["1988variouscommercials", "1988 Lee Jeans Commercial.ia.mp4", 32, "Lee Jeans", 1988],
+["1988variouscommercials", "1988 McDonald's Apply Now Commercial.ia.mp4", 31, "McDonald's Apply Now", 1988],
+["1988variouscommercials", "1988 McDonald's Breakfast Commercial.ia.mp4", 15, "McDonald's Breakfast", 1988],
+["1988variouscommercials", "1988 McDonald's Chicken Nuggets Fiesta Commercial.ia.mp4", 31, "McDonald's Chicken Nuggets Fiesta", 1988],
+["1988variouscommercials", "1988 Mighty Dog Commercial.ia.mp4", 31, "Mighty Dog", 1988],
+["1988variouscommercials", "1988 Murphy Brown Promo Commercial.ia.mp4", 31, "Murphy Brown Promo", 1988],
+["1988variouscommercials", "1988 Nissan Car Commercial.ia.mp4", 30, "Nissan Car", 1988],
+["1988variouscommercials", "1988 Nutri-Grain Cereal Commercial.ia.mp4", 31, "Nutri-Grain Cereal", 1988],
+["1988variouscommercials", "1988 NYS Ophthalmological Society Fireworks PSA Commercial.ia.mp4", 30, "NYS Ophthalmological Society Fireworks PSA", 1988],
+["1988variouscommercials", "1988 Pedigree Dog Food Commercial.ia.mp4", 31, "Pedigree Dog Food", 1988],
+["1988variouscommercials", "1988 Pioneer Day At The Races Aug 26th Saratoga Commercial.ia.mp4", 30, "Pioneer Day At The Races Aug 26th Saratoga", 1988],
+["1988variouscommercials", "1988 Register With Selective Service PSA Commercial.ia.mp4", 60, "Register With Selective Service PSA", 1988],
+["1988variouscommercials", "1988 River Station Resturant Poughkeepsie Commercial.ia.mp4", 31, "River Station Resturant Poughkeepsie", 1988]];
+const A90=[
+["1993variouscommercials", "1993 American Plastics Coucil PSA Commercial 2.ia.mp4", 30, "American Plastics Coucil PSA Commercial 2", 1993],
+["1993variouscommercials", "1993 Arm & Hammer Dental Care Toothpaste Commercial.ia.mp4", 30, "Arm & Hammer Dental Care Toothpaste", 1993],
+["1993variouscommercials", "1993 Campbells New England Clam Chowder Commercial.ia.mp4", 30, "Campbells New England Clam Chowder", 1993],
+["1993variouscommercials", "1993 Celestial Teas Iced Delight Commercial.ia.mp4", 30, "Celestial Teas Iced Delight", 1993],
+["1993variouscommercials", "1993 Colgate Baking Soda Toothpaste Commercial.ia.mp4", 30, "Colgate Baking Soda Toothpaste", 1993],
+["1993variouscommercials", "1993 Diet Dr. Pepper Soda Commercial.ia.mp4", 30, "Diet Dr. Pepper Soda", 1993],
+["1993variouscommercials", "1993 Duracell Copper Top Commercial.ia.mp4", 16, "Duracell Copper Top", 1993],
+["1993variouscommercials", "1993 Evian Water Commercial.ia.mp4", 30, "Evian Water", 1993],
+["1993variouscommercials", "1993 Hellmann's Reduced Fat Mayo Commercial.ia.mp4", 31, "Hellmann's Reduced Fat Mayo", 1993],
+["1993variouscommercials", "1993 Kellogg's Just Right Cereal Commercial.ia.mp4", 30, "Kellogg's Just Right Cereal", 1993],
+["1993variouscommercials", "1993 Long John Silvers Commercial.ia.mp4", 15, "Long John Silvers", 1993],
+["1993variouscommercials", "1993 Prego Sauce Commercial.ia.mp4", 15, "Prego Sauce", 1993],
+["1993variouscommercials", "1993 Sci-Fi Channel Cable Support PSA Commercial.ia.mp4", 30, "Sci-Fi Channel Cable Support PSA", 1993],
+["1993variouscommercials", "1993 Serta Mattress Commercial.ia.mp4", 30, "Serta Mattress", 1993],
+["1993variouscommercials", "1993 Toyota Car Commercial.ia.mp4", 30, "Toyota Car", 1993],
+["1994variouscommercials", "1994 Babys Day Out Movie Trailer Commercial.ia.mp4", 31, "Babys Day Out Movie Trailer", 1994],
+["1994variouscommercials", "1994 Bud Light Beer Airport Commercial.ia.mp4", 30, "Bud Light Beer Airport", 1994],
+["1994variouscommercials", "1994 Chrysler Minivan Commercial.mp4", 30, "Chrysler Minivan", 1994],
+["1994variouscommercials", "1994 Coca Cola Red Hot Summer Model Inc. Commercial.ia.mp4", 30, "Coca Cola Red Hot Summer Model Inc.", 1994],
+["1994variouscommercials", "1994 Crest Tartar Control Commercial.ia.mp4", 30, "Crest Tartar Control", 1994],
+["1994variouscommercials", "1994 Ford Escort Car Commercial.ia.mp4", 32, "Ford Escort Car", 1994],
+["1994variouscommercials", "1994 Foxorama Movie Subway 3D Glasses Commercial.ia.mp4", 30, "Foxorama Movie Subway 3D Glasses", 1994],
+["1994variouscommercials", "1994 Hook On Phonics Commercial.ia.mp4", 31, "Hook On Phonics", 1994],
+["1994variouscommercials", "1994 Kelloggs Pops Cereal Commercial.ia.mp4", 32, "Kelloggs Pops Cereal", 1994],
+["1994variouscommercials", "1994 M&Ms Chocolate Camp Candy Commercial.mp4", 30, "M&Ms Chocolate Camp Candy", 1994],
+["1994variouscommercials", "1994 Mr. Clean Bathroom Commercial.ia.mp4", 30, "Mr. Clean Bathroom", 1994],
+["1994variouscommercials", "1994 Pantene ProV Commercial.ia.mp4", 39, "Pantene ProV", 1994],
+["1994variouscommercials", "1994 Pontiac Grand AM Car Commercial.ia.mp4", 30, "Pontiac Grand AM Car", 1994],
+["1994variouscommercials", "1994 Sega Game Gear Vs. Gameboy Commercial.ia.mp4", 30, "Sega Game Gear Vs. Gameboy", 1994],
+["1994variouscommercials", "1994 Skippy Peanut Butter Russian Ice Skaters Commercial.ia.mp4", 30, "Skippy Peanut Butter Russian Ice Skaters", 1994],
+["1994variouscommercials", "1994 The Simpsons 100th Episode Promo Thursday 2 Commercial.ia.mp4", 31, "The Simpsons 100th Episode Promo Thursday 2", 1994],
+["earlyjan1995commercials", "1995 Beauty and the Beast on Ice Commercial .ia.mp4", 15, "Beauty and the Beast on Ice", 1995],
+["earlyjan1995commercials", "1995 Disney Home Video Commercial .ia.mp4", 31, "Disney Home Video", 1995],
+["earlyjan1995commercials", "1995 Geo Prizm Commercial .ia.mp4", 30, "Geo Prizm", 1995],
+["earlyjan1995commercials", "1995 Huggies Supreme Commercial.ia.mp4", 30, "Huggies Supreme", 1995],
+["earlyjan1995commercials", "1995 Norwegian Cruise Commercial .ia.mp4", 30, "Norwegian Cruise", 1995],
+["earlyjan1995commercials", "1995 Pole To Pole With Michael Palin Commercial.mp4", 30, "Pole To Pole With Michael Palin", 1995],
+["earlyjan1995commercials", "1995 QVC Channel Promo Commercial.mp4", 15, "QVC Channel Promo", 1995],
+["earlyjan1995commercials", "1995 Radio 103.5 WYNY Commercial.ia.mp4", 30, "Radio 103.5 WYNY", 1995],
+["1997variouscommercials", "1997 America Online Software Commercial.ia.mp4", 16, "America Online Software", 1997],
+["1997variouscommercials", "1997 AT&T Plan Commercial.ia.mp4", 61, "AT&T Plan", 1997],
+["1997variouscommercials", "1997 Best Buy Appliance Month Commercial.ia.mp4", 30, "Best Buy Appliance Month", 1997],
+["1997variouscommercials", "1997 Bowflex Commercial.ia.mp4", 30, "Bowflex", 1997],
+["1997variouscommercials", "1997 Chevrolet Lumina Car Commercial.ia.mp4", 30, "Chevrolet Lumina Car", 1997],
+["1997variouscommercials", "1997 History Channel Where The Past Comes Alive Commercial.ia.mp4", 61, "History Channel Where The Past Comes Alive", 1997],
+["1997variouscommercials", "1997 Janus Surfing Commercial.ia.mp4", 30, "Janus Surfing", 1997],
+["1997variouscommercials", "1997 MasterCard Online Shopping Commercial.mp4", 30, "MasterCard Online Shopping", 1997],
+["1997variouscommercials", "1997 MCI Internet Commercial.ia.mp4", 30, "MCI Internet", 1997],
+["1997variouscommercials", "1997 Omnipoint Cellphone Commercial.ia.mp4", 31, "Omnipoint Cellphone", 1997],
+["1998variouscommercials", "1998 Amazon.com Books Commercial.mp4", 15, "Amazon.com Books", 1998],
+["1998variouscommercials", "1998 Crayola Color Wipeoff Commercial.mp4", 15, "Crayola Color Wipeoff", 1998],
+["1998variouscommercials", "1998 Dodge Durango Truck Commercial.mp4", 30, "Dodge Durango Truck", 1998],
+["1998variouscommercials", "1998 Dominios Heat Wave Pizza Commercial.mp4", 30, "Dominios Heat Wave Pizza", 1998],
+["1998variouscommercials", "1998 Ethan Allen Zoo Commercial.mp4", 30, "Ethan Allen Zoo", 1998],
+["1998variouscommercials", "1998 Payless ShoeSource Store Commercial.mp4", 15, "Payless ShoeSource Store", 1998],
+["1998variouscommercials", "1998 Ray Bans Sun Glasses Commercial.mp4", 30, "Ray Bans Sun Glasses", 1998],
+["1998variouscommercials", "1998 SOS Titanic TBS Superstation Commercial.mp4", 30, "SOS Titanic TBS Superstation", 1998],
+["1998variouscommercials", "1998 Sprint Dime Pin Drop Commercial.mp4", 30, "Sprint Dime Pin Drop", 1998],
+["1998variouscommercials", "1998 TNT AFI's 100 Years 100 Movies Promo Commercial.mp4", 30, "TNT AFI's 100 Years 100 Movies Promo", 1998],
+["1998variouscommercials", "1998 TNT Maximum Overdrive Awesome 80s Promo Commercial.mp4", 15, "TNT Maximum Overdrive Awesome 80s Promo", 1998],
+["1998variouscommercials", "1998 TNT Promo Next On After Back To The Future Commercial.mp4", 15, "TNT Promo Next On After Back To The Future", 1998]];
+const HORROR=[["house_on_haunted_hill_ipod","house_on_haunted_hill_512kb.mp4",4483,"House on Haunted Hill",1959],["ThePhantomoftheOpera","Phantom_of_the_Opera_512kb.mp4",6389,"The Phantom of the Opera",1925],["DasKabinettdesDoktorCaligariTheCabinetofDrCaligari","The_Cabinet_of_Dr._Caligari_512kb.mp4",3061,"Das Cabinet des Dr. Caligari",1920],["Horror_Express","Horror_Express_512kb.mp4",5224,"Horror Express",1973],["CarnivalofSouls","CarnivalOfSouls_512kb.mp4",4980,"Carnival of Souls",1962],["Nosferatu_most_complete_version_93_mins.","Nosferatu_1922_Symphony_of_Horror_512kb.mp4",5602,"Nosferatu",1922],["TheGhoul","TheGhoul_1933_512kb.mp4",4127,"The Ghoul",1933],["Horror_Hotel","Horror_Hotel_512kb.mp4",4554,"Horror Hotel",1960],["Night.Of.The.Living.Dead_1080p","NightOfTheLivingDead_1080p_512kb.mp4",5753,"Night of the Living Dead",1968],["Little_ShopOf_Horrors.avi","The_Little_Shop_of_Horrors_512kb.mp4",4351,"The Little Shop Of Horrors",1960],["TheMostDangerousGame","TheMostDangerousGame_512kb.mp4",3754,"The Most Dangerous Game",1932],["cco_attackofthegiantleeches","ccoPublicDomainAttack_of_the_Giant_Leeches_512kb.mp4",3739,"Attack of the Giant Leeches",1959],["nightmare_castle","M4V10002_512kb.mp4",4773,"Nightmare Castle",1965],["Snowbeast_436","MoviePowderPresentsSnowbeast_512kb.mp4",5147,"Snowbeast",1977]];
+const SCIFI=[["Killers_from_space","Killers_from_space_512kb.mp4",4255,"Killers From Space",1954],["Cosmos_War_of_the_Planets","Cosmos_War_of_the_Planets_512kb.mp4",5343,"Cosmos: War of the Planets",1977],["teenagers_from_outerspace","Teenagers_from_Outer_Space_512kb.mp4",5129,"Teenagers from Outer Space",1959],["planet_outlaws_ipod","planet_outlaws_512kb.mp4",4117,"Planet Outlaws",1953],["In_The_Year_2889","In_The_Year_2889_1967.avi_512kb.mp4",4785,"In The Year 2889",1967],["Assignment_Outer_Space","Assignment_Outer_Space_512kb.mp4",4354,"Assignment Outer Space",1960],["EndoftheWorld","EndoftheWorld_512kb.mp4",5174,"End of the World",1977],["ThePhantomCreeps","ThePhantomCreeps_512kb.mp4",4700,"The Phantom Creeps",1939],["Phantom_Planet","The_Phantom_Planet_512kb.mp4",4925,"The Phantom Planet",1961],["FirstSpaceshipOnVenusMPEG","First_Spaceship_On_Venus_512kb.mp4",4712,"First Spaceship on Venus",1960],["StarOdysseyitalianStarWars1979","STAR_ODYSSEY_1979-desktop_512kb.mp4",5282,"Star Odyssey",1979],["TheYesterdayMachine1963","TheYesterdayMachine1963_512kb.mp4",4709,"The Yesterday Machine",1963],["things_to_come_ipod","thingstocome_512kb.mp4",5688,"Things to Come",1936],["Destroy_All_Planets","Destroy_All_Planets_512kb.mp4",5393,"Destroy All Planets",1968],["transatlantic_tunnel","trans_atlantic_tunnel_512kb.mp4",5588,"Transatlantic Tunnel",1935],["Attack_From_Space","Attack_From_Space_512kb.mp4",4533,"Attack From Space",1959],["Phantom_From_Space","Phantom_From_Space_512kb.mp4",4342,"Phantom From Space",1953],["UnknownWorld","UnknownWorld_512kb.mp4",4437,"Unknown World",1951],["The_Wasp_Women","The_Wasp_Women_512kb.mp4",4352,"The Wasp Woman",1960]];
+const WEST=[["mclintok_widescreen","McLintock_512kb.mp4",7607,"McLintock!",1963],["cco_thegunandthepulpit","ccoPublicDomainThe_Gun_and_the_Pulpit_512kb.mp4",4432,"The Gun and the Pulpit",1974],["Santa_Fe_Trail_movie","Santa_Fe_Trail_512kb.mp4",6578,"Santa Fe Trail",1940],["OnlytheValaint","OnlytheValaint_512kb.mp4",6292,"Only the Valiant",1951],["WarOfTheWildcats-JohnWayne1943","JohnWayne-WarOfTheWildcats1943_512kb.mp4",5863,"War of the Wildcats",1943],["TheOvertheHillGang","TheOvertheHillGang_512kb.mp4",4208,"The Over-the-Hill Gang",1969],["angel_and_the_badman","angel_and_the_badman_512kb.mp4",5971,"Angel and the Badman",1947],["TheOver-the-HillGangRidesAgain","TheOver-the-HillGangRidesAgain_512kb.mp4",4433,"The Over-the-Hill Gang Rides Again",1970],["SagebrushTrail","SagebrushTrail_512kb.mp4",3208,"Sagebrush Trail",1933],["GonewiththeWest","GonewiththeWest_512kb.mp4",5437,"Gone with the West",1975],["TheLuckyTexan","TheLuckyTexan_512kb.mp4",3267,"The Lucky Texan",1934],["west_of_the_divide","west_of_the_divide_512kb.mp4",3204,"West of the Divide",1934],["Winds_of_the_Wasteland","Winds_of_the_Wasteland_512kb.mp4",3342,"Winds of the Wasteland",1936],["RidersofDestiny_","RidersofDestiny_512kb.mp4",3165,"Riders of Destiny",1933],["ParadiseCanyon","ParadiseCanyon_512kb.mp4",3187,"Paradise Canyon",1935],["AbileneTown","AbileneTown_512kb.mp4",5361,"Abilene Town",1946],["Hell_Town","Hell_Town_512kb.mp4",3325,"Hell Town",1937],["TheManFromUtah","TheManFromUtah_512kb.mp4",3089,"The Man from Utah",1934],["Apache_Blood","Apache_Blood_512kb.mp4",5352,"Apache Blood",1975],["american_empire","american_empire_512kb.mp4",4842,"American Empire",1942],["border_patrolman","border_patrolman_512kb.mp4",3539,"Border Patrolman",1936]];
+const COMEDY=[["charlie_chaplin_film_fest","charlie_chaplin_film_fest_512kb.mp4",4646,"Charlie Chaplin Festival",1938],["AsYouLikeIt1936","AsYouLikeIt_512kb.mp4",5784,"As You Like It",1936],["royal_wedding","royal_wedding_512kb.mp4",5497,"Royal Wedding",1951],["meet_john_doe","meet_john_doe_512kb.mp4",7371,"Meet John Doe",1941],["TheFlyingDeuces","The_Flying_Deuces_512kb.mp4",4078,"The Flying Deuces",1939],["ColorCrazinessTheThreeStooges","threestoogescolorcraziness_512kb.mp4",3295,"The Three Stooges in Color",null],["amazing_adventure","amazing_adventuarchive_512kb.mp4",3713,"The Amazing Adventure",1936],["mr_robinson_crusoe","mr._robinson_crusoe_512kb.mp4",4231,"Mr. Robinson Crusoe",1932],["penny_serenade","penny_serenade_512kb.mp4",7147,"Penny Serenade",1941],["AfricaScreams","Africa_Screams_512kb.mp4",4735,"Africa Screams",1949],["behave_yourself_ipod","behave_yourself_512kb.mp4",4797,"Behave Yourself",1951],["angel_on_my_shoulder","angel_on_my_shoulder_512kb.mp4",6081,"Angel on My Shoulder",1946],["AtWarWithTheArmy","AtWarWithTheArmy_512kb.mp4",5431,"At War with the Army",1950],["private_snuffy_smith","private_snuffy_smith_512kb.mp4",3953,"Private Snuffy Smith",1942]];
+const NOIR=[["ScarletStreet","Scarlet_Street_512kb.mp4",6086,"Scarlet Street",1945],["Detour","Detour_512kb.mp4",4058,"Detour",1945],["Inner_Sanctum_movie","Inner_Sanctum_512kb.mp4",3721,"Inner Sanctum",1948],["Martha_Ivers_movie","Strange_Love_Martha_Ivers_512kb.mp4",6949,"Strange Love of Martha Ivers",1946],["Please_Murder_Me_movie","Please_Murder_Me_512kb.mp4",4482,"Please Murder Me",1956],["He_Walked_By_Night.avi","He_Walked_By_Night_512kb.mp4",4723,"He Walked By Night",1948],["TheRedHouse","The_Red_House_512kb.mp4",6005,"The Red House",1947],["TheChase_","TheChase_512kb.mp4",5083,"The Chase",1946],["kansascityconfidencial","kansascityconfidencial_512kb.mp4",5941,"Kansas City Confidential",1952],["Woman_on_the_Run","Woman_on_the_Run_512kb.mp4",4612,"Woman on the Run",1950],["The_Second_Woman_","The_Second_Woman__512kb.mp4",5423,"The Second Woman",1951],["Jigsaw_","Jigsaw_512kb.mp4",4287,"Jigsaw",1949],["Whistle_Stop","Whistle_Stop_512kb.mp4",5056,"Whistle Stop",1946],["Port_of_New_York","Port_of_New_York_512kb.mp4",4850,"Port of New York",1949],["behind_green_lights","behind_green_lights_512kb.mp4",3694,"Behind Green Lights",1946],["Fear_in_the_Night","Fear_in_the_Night_512kb.mp4",4247,"Fear in the Night",1947],["TheBigComboCornellWilde1955BOO","TheBigComboCornellWilde1955BOO_512kb.mp4",5020,"The Big Combo",1955],["shock","Shock_512kb.mp4",4169,"Shock",1946],["C-Man","C-Man_512kb.mp4",4586,"C-Man",1949],["Trapped_","Trapped_512kb.mp4",4685,"Trapped",1949],["quicksand.","QUICKSAND_512kb.mp4",4801,"Quicksand",1950],["The_Hoodlum","The_Hoodlum_512kb.mp4",3707,"The Hoodlum",1951]];
+const CLTV=[["Bonanza_-_The_Trail_Gang","Bonanza_-_The_Trail_Gang_512kb.mp4",2957,"Bonanza: The Trail Gang",null],["enter_the_lone_ranger","enter_the_lone_ranger_512kb.mp4",4129,"Enter the Lone Ranger",1949],["TLS_Lucy_Meets_John_Wayne","TLS_Lucy_Meets_John_Wayne_512kb.mp4",1521,"The Lucy Show: Lucy Meets John Wayne",null],["Bonanza_-_Day_Of_Reckoning","Bonanza_-_Day_Of_Reckoning_512kb.mp4",2966,"Bonanza: Day Of Reckoning",null],["Bonanza-BitterWater","Bonanza_Bitter_Water_S01-E29_512kb.mp4",2964,"Bonanza: Bitter Water",null],["Bonanza-TheFearMerchants","Bonanza_-_The_Fear_Merchants_S01-E20_512kb.mp4",2939,"Bonanza: The Fear Merchants",null],["Bonanza_-_The_Spitfire","Bonanza_-_The_Spitfire_512kb.mp4",2964,"Bonanza: The Spitfire",null],["Bonanza-TheStranger","Bonanza_-_The_Stranger_S01-E24_512kb.mp4",2964,"Bonanza: The Stranger",null],["Dragnet1951","Dragnet/Season 3/Dragnet (1951) - S03E24 - The Big Children.ia.mp4",1571,"Dragnet: The Big Children",1951],["Dragnet1951","Dragnet/Season 7/Dragnet (1951) - S07E28 - The Big War.ia.mp4",1554,"Dragnet: The Big War",1951],["You_Bet_Your_Life_Groucho","You_Bet_Your_Life_Groucho_Marx_512kb.mp4",1765,"You Bet Your Life with Groucho Marx",null],["Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil","BH01_The_Clampetts_Strike_Oil_512kb.mp4",1492,"The Beverly Hillbillies: The Clampetts Strike Oil",null],["Bonanza_-_Silent_Thunder","Bonanza_-_Silent_Thunder_512kb.mp4",2961,"Bonanza: Silent Thunder",null],["The_Beverly_Hillbillies","Getting_Settled_512kb.mp4",1533,"The Beverly Hillbillies: Getting Settled",1962],["The_Beverly_Hillbillies","GRANNYS_GARDEN_512kb.mp4",1520,"The Beverly Hillbillies: Granny's Garden",1962],["Bonanza_-_The_Savage","Bonanza_-_The_Savage_512kb.mp4",2964,"Bonanza: The Savage",null],["Beverly_Hillbillies_Ep13_Home_For_Christmas","BH13_Home_For_Christmas_512kb.mp4",1508,"The Beverly Hillbillies: Home For Christmas",null],["Ed_the_Beneficiary","Mr_Ed_512kb.mp4",1528,"Mister Ed: Ed the Beneficiary",1962],["tales_of_tomorrow_09_the_crystal_egg","tales_of_tomorrow_9_the_crystal_egg_512kb.mp4",1427,"Tales of Tomorrow: The Crystal Egg",1951],["Bonanza-BloodOnTheLand","Bonanza_-_Blood_On_The_Land_S01-E22_512kb.mp4",2963,"Bonanza: Blood On The Land",null],["Bonanza_-_The_Courtship","Bonanza_-_The_Courtship_512kb.mp4",2961,"Bonanza: The Courtship",null]];
+const SPACETV=[["TalesOfTomorrow-FuryOfTheCocoon","TalesOfTomorrow-TheFuryOfTheCocoon2x31_512kb.mp4",1492,"Tales of Tomorrow: Fury of the Cocoon",null],["SpacePatrol1951","Space_patrol_-_The_space_patrol_code_belt_512kb.mp4",1760,"Space Patrol",null],["Captain_Video-3","Captain-Video-3_512kb.mp4",1694,"Captain Video",1950],["SpacePatrol-theLaughingAlien1953","Space_patrol_Laughing_Alien_03_28_53_512kb.mp4",1763,"Space Patrol: The Laughing Alien",1953],["tales-of-tomorrow-1951-53","Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/Sn01Ep01 Verdict from Space.ia.mp4",1673,"Tales of Tomorrow: Verdict from Space",1951],["tales-of-tomorrow-1951-53","Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/Sn01Ep02 Blunder.ia.mp4",1801,"Tales of Tomorrow: Blunder",1951],["tales-of-tomorrow-1951-53","Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/Sn01Ep03 A Child Is Crying.ia.mp4",1450,"Tales of Tomorrow: A Child Is Crying",1951],["tales-of-tomorrow-1951-53","Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/Sn01Ep08 The Dark Angel.ia.mp4",1767,"Tales of Tomorrow: The Dark Angel",1951],["tales-of-tomorrow-1951-53","Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/Sn01Ep09 The Crystal Egg.ia.mp4",1432,"Tales of Tomorrow: The Crystal Egg",1951],["SpacePatrol-threatOfTheThormanoids1952","Space_patrol_Thormanoids_05_24_52_512kb.mp4",1018,"Space Patrol: Threat of the Thormanoids",1952],["FlashGordon-StruggleToTheEnd-1955","Flash_Gordon_Struggle_to_the_end_03_18_1955.ia.mp4",1573,"Flash Gordon: Struggle to the End",1955],["FlashGordon-TheWitchOfNeptune-1955","Flash_Gordon_Witch_of_Neptune_03_04_1955.ia.mp4",1519,"Flash Gordon: The Witch of Neptune",1955],["Mr-Wizard-1-1-1","MrWizardRocks_512kb.mp4",1766,"Watch Mr. Wizard",1954]];
+const SILENT=[["DasKabinettdesDoktorCaligariTheCabinetofDrCaligari","The_Cabinet_of_Dr._Caligari_512kb.mp4",3061,"Das Cabinet des Dr. Caligari",1920],["BattleshipPotemkin","Battleship_Potemkin_512kb.mp4",4381,"Battleship Potemkin",1925],["Nosferatu_most_complete_version_93_mins.","Nosferatu_1922_Symphony_of_Horror_512kb.mp4",5602,"Nosferatu",1922],["QuevivaMexico","Que.viva.Mexico_512kb.mp4",5082,"Que Viva Mexico",1931],["markofzorro-1920","markofzorro_512kb.mp4",4458,"Mark of Zorro",1920],["Intolerance","Intolerance_512kb.mp4",10587,"Intolerance",1916],["CC_1914_11_14_TilliesPuncturedRomance","CC_1914_11_14_TilliesPuncturedRomance_512kb.mp4",4292,"Tillie's Punctured Romance",1914],["The_General_Buster_Keaton","The_General_512kb.mp4",4724,"The General",1926],["BerlinSymphonyofaGreatCity","BERLIN_512kb.mp4",3713,"Berlin: Symphony of a Great City",1927],["ChelovekskinoapparatomManWithAMovieCamera","Chelovek_s_kino-apparatom_512kb.mp4",4009,"Man with a Movie Camera",1929],["TarzanoftheApes1918AndyDivx","TarzanoftheApes1918AndyDivx_512kb.mp4",3629,"Tarzan of the Apes",1918],["last_of_the_mohicans_1920","last_of_the_mohicans_silent_512kb.mp4",4266,"Last of the Mohicans",1920],["DrJekyllandMrHyde","DrJekyllandMrHyde_512kb.mp4",4920,"Dr. Jekyll and Mr. Hyde",1920],["TheGolem_893","TheGolem_512kb.mp4",6083,"The Golem",1920],["AliceInWonderland1915_503","AliceInWonderland-Silent_512kb.mp4",2528,"Alice In Wonderland",1915],["FairbanksRobinHood1922","FairbanksRobinHood1922/FairbanksRobinHood1922_512kb.mp4",7966,"Robin Hood",1922],["ThiefOfBagdad1924","ThiefofBagdad1924_512kb.mp4",8374,"Thief of Bagdad",1924]];
+const EDU=[["AboutBan1935","AboutBan1935_512kb.mp4",664,"About Bananas",1935],["Doctorin1946","Doctorin1946_512kb.mp4",1128,"Doctor in Industry",1946],["HealthYo1953","HealthYo1953_512kb.mp4",641,"Health: Your Posture",1953],["FromtheG1954","FromtheG1954_512kb.mp4",1145,"From the Ground Up",1954],["Sleepfor1950","Sleepfor1950_512kb.mp4",644,"Sleep for Health",1950],["JoanAvoi1947","JoanAvoi1947_512kb.mp4",625,"Joan Avoids a Cold",1947],["EatforHe1954","EatforHe1954_512kb.mp4",625,"Eat for Health",1954],["breath_takers_2","breath_takers_2_512kb.mp4",987,"Breath-Takers",null],["babies_and_breadwinners_2","babies_and_breadwinners_2_512kb.mp4",597,"Babies and Breadwinners",null],["right_to_health_1","right_to_health_1_512kb.mp4",936,"A Right to Health",null],["Automoti1940","Automoti1940_512kb.mp4",602,"Automotive Service",1940],["Careofth1949","Careofth1949_512kb.mp4",631,"Care of the Skin",1949],["Sniffles1955","Sniffles1955_512kb.mp4",583,"Sniffles and Sneezes",1955],["ParkCons1938","ParkCons1938_512kb.mp4",462,"Park Conscious",1938],["Personal1950","Personal1950_512kb.mp4",897,"Personal Hygiene",1950],["122Eyes1950","122Eyes1950_512kb.mp4",548,"122 Eyes",1950],["Usingthe1947","Usingthe1947_512kb.mp4",624,"Using the Bank",1947],["bacteria_friend_and_foe","bacteria_friend_and_foe_512kb.mp4",615,"Bacteria: Friend and Foe",null],["HaveITol1958","HaveITol1958_512kb.mp4",901,"Have I Told You Lately That I Love You?",1958],["CaseofSp1940","CaseofSp1940_512kb.mp4",497,"A Case of Spring Fever",1940],["SpotNews1937","SpotNews1937_512kb.mp4",555,"Spot News",1937],["GoodEati1951","GoodEati1951_512kb.mp4",586,"Good Eating Habits",1951],["WartimeN1943","WartimeN1943_512kb.mp4",622,"Wartime Nutrition",1943],["DuckandC1951","DuckandC1951_512kb.mp4",555,"Duck and Cover",1951]];
+const MUSIC=[["1985.12.31_MTV_Top_100_Videos_of_1985_Part_4_038-019_December_31st_1985","1985.12.31_MTV_Top_100_Videos_of_1985_Part_4_038-019_December_31st_1985.ia.mp4",7474,"Top 100 videos of 1985, part 4",1985],["1985.12.31_MTV_Top_100_Videos_of_1985_Part_2_078-059_December_31st_1985","1985.12.31_MTV_Top_100_Videos_of_1985_Part_2_078-059_December_31st_1985.ia.mp4",7270,"Top 100 videos of 1985, part 2",1985],["1983.00.00_MTV_Journey_Live_Broadcast_1983","1983.00.00_MTV_Journey_Live_Broadcast_1983.ia.mp4",4237,"Journey live broadcast",1983],["1985.12.31_MTV_Top_100_Videos_of_1985_Part_3_058-039_December_31st_1985","1985.12.31_MTV_Top_100_Videos_of_1985_Part_3_058-039_December_31st_1985.ia.mp4",7271,"Top 100 videos of 1985, part 3",1985],["1985.12.31_MTV_Top_100_Videos_of_1985_Part_5_018-003_December_31st_1985","1985.12.31_MTV_Top_100_Videos_of_1985_Part_5_018-003_December_31st_1985.ia.mp4",7237,"Top 100 videos of 1985, part 5",1985],["1985.12.31_MTV_Top_100_Videos_of_1985_Part_6_002-001_December_31st_1985","1985.12.31_MTV_Top_100_Videos_of_1985_Part_6_002-001_December_31st_1985.ia.mp4",1023,"Top 100 videos of 1985, part 6",1985]];
+var adsOn=(()=>{try{return JSON.parse(localStorage.getItem('karliEkran')||'{}').ads!==false}catch(e){return true}})();
+function adBreak(r,n,pool){if(!adsOn)return[];pool=pool||ADS;const out=[];for(let i=0;i<n;i++)out.push(V(pool[Math.floor(r()*pool.length)],1));return out}
+const YTDK=[["_pu6KkXA3Ik",546,"TV 2: Her er vi! (premiereaften)",1988],["4AptcSEBMQY",1210,"TV 2 Danmark åbner",1988],["Cdy97b7xoX0",2209,"TV 2's første nyhedsudsendelse",1988],["-2U4UAemCUg",1098,"TV 2: Her er vi... igen",1988],["nFPVF6HxVS0",3604,"TV-Avisen, 12. november",1989],["QeXiifCENTw",619,"TV-Avisen og programoversigt, 28. april",1989],["r_vGjlcn3-Q",642,"TV-Avisen, 17. maj",1989],["EV5gedHvuj8",644,"Ekstra TV-Avis: Berlinmurens fald",1989],["o1IASel6oME",697,"TV-Avisen, 16. februar",1994],["329Bc8A7t_0",485,"DR: Sen TV-Avis og programoversigt",null],["WRDJBqSh5pU",630,"Danmarks Radio i 1987",1987],["K1f_11fOqCA",819,"Musikalsk underholdning på DR",1988],["oO3WKvsZ-qE",393,"DR TV: Slut på dagens udsendelser",null],["3_UKkFd5-A4",1105,"Kanal 2 København 1984-93",null],["aVufUAXa2mc",484,"Kanal 2: Kæmpe gæld",1985],["V8grrNf9dCM",780,"Boblen på Kanal 2",1987],["WFkRYWgR1YY",615,"Kanal 2: Reklamer og nyheder",1990],["ph-ZfdfXlzA",1431,"Kanal 2 siger godnat",null],["U-vqcA71xvE",566,"TV 2 siger godnat",null],["P4KOHUiUzHg",1007,"TV-Svendborg: Videonoder og programoversigt",1991],["CZKg232A1Hk",643,"TV3 Danmark med nyheder og promoer",1991],["ZB1yLu62z74",725,"TV3 nyheder fra 90'erne",null],["NvIvpaLlppk",4178,"Sportsredaktionen og Kanal 2 prøvebillede",1987],["nHpXhaAcG24",741,"StarDust: Live musik",null],["sBxxCqrYX9g",11071,"Nytåret 1990",1990],["ycK10AWgLuU",6682,"Dansk retro-TV: 80'erne",null],["j8rBlSBc_d8",6553,"Dansk retro-TV: 90'erne",null]];
+const YTKIDS=[["bq6CzE1q59g",1519,"Fjernsyn for dig / Fredagsbio, 18. januar",1985],["gDv3PKVzn90",1523,"Fjernsyn for dig / Fredagsbio, 1. marts",1985],["-CWarpEJ0Z8",1552,"Fjernsyn for dig / Fredagsbio, 24. juli",1987],["oXzG01AZFwE",1532,"Fjernsyn for dig / Fredagsbio, 2. juni",1989],["jWPru-To8QI",1561,"Fjernsyn for dig / Fredagsbio, 30. juni",1989],["6wKkN_YE--w",1558,"Fjernsyn for dig / Fredagsbio, 14. juli",1989],["lA-GoHHZB9w",1681,"Fjernsyn for dig / Fredagsbio, 25. august",1989],["zkX4-PCpeF0",1497,"Fjernsyn for dig / Fredagsbio, 1. september",1989],["EG5WdSTZJEQ",1767,"Fjernsyn for dig / Fredagsbio, 4. januar",1991],["enZk9mWLino",1758,"Fjernsyn for dig / Fredagsbio, 11. januar",1991],["8CNPnVaqB8s",1418,"Fjernsyn for dig / Fredagsbio, 7. februar",1992],["mVXcDZ4wS0A",1804,"Fjernsyn for dig / Fredagsbio, 7. august",1992],["Y7cyH6zp9cs",1586,"Fjernsyn for dig / Fredagsbio, 14. august",1992],["ZCne1wUx1o0",1506,"Fjernsyn for dig / Fredagsbio, 23. juni",1995],["SVVeh5wCOU0",1571,"Fjernsyn for dig / Fredagsbio, 4. august",1995],["BaoZPAcgt4A",1576,"Fjernsyn for dig / Fredagsbio, 19. juli",1996],["yX4c_hKaH9E",1634,"Fjernsyn for dig / Fredagsbio, 20. februar",1998],["kW2tZ6MsrQ4",853,"Børne-TV fra 80'erne",null],["H-cn-7Z_CNE",527,"Børne-TV i 1980",1980],["9FS8_SlUwqU",545,"Fjernsyn for dig: I dag Nyt",null],["RVPK_aHorkQ",1324,"Skatteøen, sæson 2 afsnit 2",null]];
+const YTMGP=[["yr8sJl6PGu4",8296,"Dansk Melodi Grand Prix",1978],["bb_Uw5bwtks",7259,"Dansk Melodi Grand Prix",1979],["LbVjxCvLIr4",5423,"Dansk Melodi Grand Prix",1980],["e4HZyilL1L8",5015,"Dansk Melodi Grand Prix",1982],["3KnkBhAv0xU",4684,"Dansk Melodi Grand Prix",1983],["qfcHezuIL5Q",7245,"Dansk Melodi Grand Prix",1984],["1u6xh4LQ3Tw",7061,"Dansk Melodi Grand Prix",1985],["GS6S9S-3izs",3209,"Dansk Melodi Grand Prix, del 1",1986],["Npk_9isQMSo",5681,"Dansk Melodi Grand Prix, del 1",1987],["nZ9TAeIYYx4",5792,"Dansk Melodi Grand Prix, del 1",1990],["mmQuqpr8aDk",4756,"Dansk Melodi Grand Prix, del 2",1990],["1mUW65IB0Zg",6039,"Dansk Melodi Grand Prix",1991],["26nqTUCoSW8",5346,"Dansk Melodi Grand Prix, del 1",1992],["MfQ4_mmv9Rs",4356,"Dansk Melodi Grand Prix, del 2",1992],["FOxm0vCfdNo",7450,"Dansk Melodi Grand Prix, del 1",1993],["v3B7rbghkRc",5198,"Dansk Melodi Grand Prix, del 2",1993],["ousDd_y2Paw",7475,"Dansk Melodi Grand Prix",1995],["WhQLbICnC_A",6188,"Dansk Melodi Grand Prix, del 1",2000],["0qixbTYnDwE",3596,"Dansk Melodi Grand Prix, del 2",2000]];
+const DKADS=[["EBkl9TrhpPk",205,"TV 2 reklamer fra 90'erne",null],["WapbN0vf7xE",197,"TvDanmark 2 reklamer",null],["2KIg8RtzTHk",459,"TV 2 reklameblok",1993],["rWra3jkf6QU",302,"TV 2 reklameblok",1993],["YsXwOZwD0DE",341,"TV 2 reklameblok",1993],["EDJtFRoPVHM",604,"TV 2 reklameblok",1993],["k1cmXZBnbYo",345,"TV 2 reklameblok",1993],["PBhvuNKaPIA",604,"Lang TV 2 reklameblok",1993],["1V_7GX8vWuI",341,"TV 2 reklameblok",1993],["2PR05Hd567E",441,"TV 2 reklameblok, november",1993],["dLT-ZcyP57I",301,"TV 2 reklameblok",1993],["v8_Tuoyujns",156,"TV 2 reklamer",1993],["97x8Q6Yqq68",380,"TV 2 reklameblok, jul",1993],["eqmXLzEdQM8",257,"Gamle reklamer fra TV 2",1993],["WVMi5_O-Yo4",297,"TV 2 programoversigt og reklameblok",1993],["kl_GGOvppcs",211,"TV-reklamer fra TV 2",1993],["hP8tp8Sta5Y",204,"TV 2 reklameblok",1993],["6yW1MZmVRLo",232,"TV 2 reklamer, jul",1993],["M2_5MuyyrCg",261,"TV 2 reklamer",1993],["n_spheaS458",165,"TV3 reklamer fra 90'erne",null],["iYgoS3ERxfA",141,"TV3 reklamer",null],["fzo2D2MMkUk",219,"TV3 reklameblok",1995],["GydC2A-uIHo",194,"TV3 reklamer",null],["nkqPaRvWODk",355,"TV 2 reklamer fra 90'erne",null],["DQWB69DuQJI",347,"TV 2 reklamer fra 90'erne",null],["_Ed6fa1NZn8",634,"TV 2 reklamer fra 90'erne",null],["HOxMmsYhg7g",316,"TV 2 reklameblok med speak",null],["-nRpdlSSjpM",362,"TV 2 reklameblok fra 1990'erne",null],["dngDB0Fyngo",351,"Endnu en TV 2 reklameblok",null],["axdVA7x6O8E",231,"TV 2 reklamer fra starten af 90'erne",null],["UI_7iJn2nmQ",122,"Danske reklamer fra midten af 80'erne",null],["_gNrWq_CoDY",165,"Danske reklamer fra 80'erne",null],["x17zC1-bKLU",184,"Danske 80'er-reklamer",null],["uMNjaKk15Us",191,"Kanal 2 reklamer",null],["WqvXs8dX_UM",272,"TV 2 reklamer fra starten af 90'erne",null],["AG1JKh4i97Q",412,"TvDanmark reklamer",null],["cb8RIynqRnc",192,"TV3 reklamer fra midten af 90'erne",null],["L6scmrRmyOY",416,"TvDanmark reklamer",null]];
+const Y=(x,ad)=>({k:'v',yt:x[0],d:x[1],t:x[2],y:x[3]||null,ad:!!ad});
+function mkY(no,name,short,color,list,ads,seq,allAd){return{no,name,short,color,seed:no*11,yt:1,build(r){const o=[];for(let k=0;k<(allAd?2:1);k++)(seq?list:shuffle(list,r)).forEach((p,i)=>{if(!allAd)o.push({k:'c',d:6,big:'Coming up'});o.push(Y(p));if(ads&&adsOn)for(let a=0;a<ads;a++)o.push(Y(DKADS[Math.floor(r()*DKADS.length)],1))});return o}}}
+function mk(no,name,short,color,list,ads,pool,rounds){return{no,name,short,color,seed:no*11,build(r){const o=[];for(let k=0;k<(rounds||1);k++)shuffle(list,r).forEach(p=>{o.push({k:'c',d:6,big:'Coming up'},V(p));if(ads)o.push(...adBreak(r,ads,pool))});return o}}}
+const CHANNELS=[
+ {no:1,name:'Movie Club',short:'MOVIES',color:'#b3202a',seed:11,build(r){const o=[];for(const f of shuffle(FILMS,r)){o.push({k:'c',d:7,big:'Coming up'},V(f),...adBreak(r,4))}return o}},
+ {no:2,name:'Cartoons',short:'TOONS',color:'#c98a00',seed:22,build(r){const o=[];for(let k=0;k<3;k++)shuffle(TOONS,r).forEach((t,i)=>{if(i%4==0)o.push({k:'c',d:6,big:'Coming up'});o.push(V(t));if(i%2)o.push(...adBreak(r,2))});return o}},
+ {no:3,name:'Commercial Break',short:'ADS',color:'#138f8f',seed:33,build(r){const o=[];for(let k=0;k<4;k++)shuffle(ADS,r).forEach((a,i)=>{if(i%7==0)o.push({k:'c',d:5,big:'Commercial Break',sub:'Non-stop, 24/7'});o.push(V(a,1))});return o}},
+ {no:4,name:'80s TV',short:'80s',color:'#d1146f',seed:44,build(r){const o=[];for(let k=0;k<2;k++)shuffle(P80,r).forEach(p=>o.push({k:'c',d:6,big:'Coming up'},V(p),...adBreak(r,3,A80)));return o}},
+ {no:5,name:'90s TV',short:'90s',color:'#5a3fc7',seed:55,build(r){const o=[];for(let k=0;k<2;k++)shuffle(P90,r).forEach(p=>o.push({k:'c',d:6,big:'Coming up'},V(p),...adBreak(r,3,A90)));return o}},
+ mk(6,'Horror Night','HORROR','#8a1424',HORROR,3),
+ mk(7,'Sci-Fi Theater','SCI-FI','#1f7a8c',SCIFI,3),
+ mk(8,'Western','WEST','#a0612a',WEST,3),
+ mk(9,'Comedy','COMEDY','#e07b00',COMEDY,3),
+ mk(10,'Film Noir','NOIR','#4a4a5c',NOIR,3),
+ mk(11,'Classic TV','TV','#2a6db5',CLTV,2,ADS,2),
+ mk(12,'Space Age TV','SPACE','#5b2a86',SPACETV,2,ADS,2),
+ mk(13,'Silent Era','SILENT','#6b5a3a',SILENT,0),
+ mk(14,'School Films','SCHOOL','#2f8a4f',EDU,0,null,2),
+ mk(15,'Music Videos','MUSIC','#e01e8c',MUSIC,0),
+ mkY(16,'Danish Retro TV','DK TV','#c8102e',YTDK,1),
+ mkY(17,'Danish Kids TV','BØRN','#e8a317',YTKIDS,1),
+ mkY(18,'Melodi Grand Prix','MGP','#b0128a',YTMGP,1,true),
+ mkY(19,'Danske Reklamer','REKLAME','#2b7a3d',DKADS,0,false,true)];
+const EPOCH=Date.UTC(2026,0,1)/1000;
+for(const ch of CHANNELS){const it=ch.build(rng(ch.seed));let s=0;it.forEach((x,i)=>{x.s=s;s+=x.d;if(x.k=='c'&&!x.sub){const n=it.slice(i+1).find(y=>y.k=='v');x.sub=n.t+(n.y?' ('+n.y+')':'')}});ch.items=it;ch.len=s}
+function locate(ch,t){const p=((t-EPOCH)%ch.len+ch.len)%ch.len;let lo=0,hi=ch.items.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ch.items[m].s<=p)lo=m;else hi=m-1}return[lo,p-ch.items[lo].s]}
+const now=()=>Date.now()/1000;
+const $=id=>document.getElementById(id);
+let vid=$('vid');const snow=$('snow'),screen=$('screen'),room=$('room');
+const POOL=[vid];for(let k=0;k<3;k++){const v=vid.cloneNode();v.removeAttribute('id');v.classList.add('bg');v.muted=true;vid.after(v);POOL.push(v)}
+let gStart=0,numBuf='',numT=null,prevCh=null;
+let st={on:false,ch:0,vol:.7,mute:false,crtLv:1,pic:'fit',round:false,ads:true,noise:true,clock:false,logo:true,subs:'da'},cur=null,timers=[],guideTimer=null,osdT=null,volT=null,thirdT=null;
+try{Object.assign(st,JSON.parse(localStorage.getItem('karliEkran')||'{}'),{on:false})}catch(e){}
+if(st.crt===false&&st.crtLv==null)st.crtLv=0;if(st.crtLv==null)st.crtLv=1;delete st.crt;
+const save=()=>{try{localStorage.setItem('karliEkran',JSON.stringify(st))}catch(e){}};
+/* ===== Plex: kendi film ve dizi arşivin ===== */
+const PX={cfg:null,base:null,lib:null,curTx:null};
+try{PX.cfg=JSON.parse(localStorage.getItem('staticTvPlex')||'null')}catch(e){}
+try{PX.lib=JSON.parse(localStorage.getItem('staticTvPlexLib')||'null')}catch(e){}
+const pxSave=()=>{try{localStorage.setItem('staticTvPlex',JSON.stringify(PX.cfg));if(PX.lib)localStorage.setItem('staticTvPlexLib',JSON.stringify(PX.lib))}catch(e){}};
+function pxCid(){let c=null;try{c=localStorage.getItem('staticTvCid')}catch(e){}if(!c){c='statictv-'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('staticTvCid',c)}catch(e){}}return c}
+const pxHead=tok=>{const h={Accept:'application/json','X-Plex-Product':'Static TV','X-Plex-Version':'0.5','X-Plex-Client-Identifier':pxCid(),'X-Plex-Platform':'Android','X-Plex-Device-Name':isTV?'Static TV (Android TV)':'Static TV (Web)'};if(tok)h['X-Plex-Token']=tok;return h};
+const tfetch=(u,o,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),ms||6000);fetch(u,o).then(r=>{clearTimeout(t);res(r)},e=>{clearTimeout(t);rej(e)})});
+async function pxFindServer(utok){const r=await (await tfetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=0',{headers:pxHead(utok)},10000)).json();
+ const s=r.filter(x=>(x.provides||'').includes('server')).sort((a,b)=>(b.owned?1:0)-(a.owned?1:0))[0];if(!s)throw new Error('no server');
+ const uris=[];for(const c of s.connections.filter(c=>c.local)){uris.push('http://'+c.address+':'+c.port);uris.push(c.uri)}for(const c of s.connections.filter(c=>!c.local))uris.push(c.uri);
+ return{utok,stok:s.accessToken,name:s.name,uris:[...new Set(uris)]}}
+async function pxConnect(){if(!PX.cfg)return false;const list=PX.base?[PX.base,...PX.cfg.uris]:PX.cfg.uris;
+ for(const u of list){try{const r=await tfetch(u+'/identity',{headers:{Accept:'application/json'}},4000);if(r.ok){PX.base=u;return true}}catch(e){}}
+ try{const f=await pxFindServer(PX.cfg.utok);PX.cfg=f;pxSave();for(const u of f.uris){try{const r=await tfetch(u+'/identity',{},4000);if(r.ok){PX.base=u;return true}}catch(e){}}}catch(e){}
+ PX.base=null;return false}
+const pxq=p=>tfetch(PX.base+p+(p.includes('?')?'&':'?')+'X-Plex-Token='+PX.cfg.stok,{headers:{Accept:'application/json'}},20000).then(r=>r.json());
+const OKV=/^(h264)$/,OKA=/^(aac|mp3|)$/;
+function pxItem(x){const m=x.Media&&x.Media[0];if(!m||!x.duration)return null;const p=m.Part[0];
+ return{rk:x.ratingKey,pk:p.key,d:Math.round(x.duration/1000),t:x.title,y:x.year||null,file:p.file||'',dir:/^(mp4|mov|m4v)$/.test(m.container||'')&&OKV.test(m.videoCodec||'')&&OKA.test(m.audioCodec||'')}}
+async function pxLoadLib(){const secs=(await pxq('/library/sections')).MediaContainer.Directory||[];const lib={t:Date.now(),movies:[],shows:[]};
+ for(const d of secs){if(d.type=='movie'){const m=(await pxq('/library/sections/'+d.key+'/all?type=1')).MediaContainer.Metadata||[];m.forEach(x=>{const it=pxItem(x);if(it){it.lib=d.title;lib.movies.push(it)}})}
+  if(d.type=='show'){const eps=(await pxq('/library/sections/'+d.key+'/all?type=4')).MediaContainer.Metadata||[];const by={};
+   eps.forEach(x=>{const it=pxItem(x);if(!it)return;it.t=x.grandparentTitle+': '+(x.parentIndex!=null&&x.index!=null?'S'+String(x.parentIndex).padStart(2,'0')+'E'+String(x.index).padStart(2,'0')+' ':'')+x.title;it.y=null;it.o=(x.parentIndex||0)*1000+(x.index||0);(by[x.grandparentTitle]=by[x.grandparentTitle]||[]).push(it)});
+   for(const [name,list] of Object.entries(by)){list.sort((a,b)=>a.o-b.o);lib.shows.push({name,eps:list,lib:d.title})}}}
+ lib.shows.sort((a,b)=>a.name.localeCompare(b.name));return lib}
+const PXSKIP=/erotik|erotic|kontrol|check/i;
+const LANG={dansk:'Danish Films',danish:'Danish Films',engelsk:'English Films',english:'English Films','türkçe':'Turkish Films',turkish:'Turkish Films',nordisk:'Nordic Films',nordic:'Nordic Films','diğer':'World Cinema',other:'World Cinema',belgesel:'Documentaries',dokumentar:'Documentaries',documentary:'Documentaries'};
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 'hsl('+(h%360)+' 55% 38%)'};
+const hseed=s=>{let h=7;for(const c of s)h=(h*33+c.charCodeAt(0))|0;return h};
+const pxV=x=>({k:'v',px:1,rk:x.rk,pk:x.pk,d:x.d,t:x.t,y:x.y,direct:x.dir});
+function pxChannels0(lib){const out=[],groups={},dec={};
+ for(const m of lib.movies){const parts=m.file.split(/[\\\/]/).filter(Boolean);if(/retro/i.test(m.lib||'')||parts.some(p=>/retro/i.test(p)))continue;const top=parts.length>3?parts[parts.length-4]:parts[1]||'';const fold=(parts.find(p=>/^\d\d\s/.test(p))||top||'Movies');
+  if(PXSKIP.test(fold))continue;const key=fold.replace(/^\d+\s*/,'').toLowerCase();let name=LANG[key]||(fold.replace(/^\d+\s*/,'')+' Films');(groups[name]=groups[name]||[]).push(m);
+  if(name!='Documentaries'&&m.y){const dname=m.y<1960?'Golden Age Movies':m.y>=2020?'New Movies':((m.y%100)-(m.y%10)+'s Movies').replace(/^0s/,'2000s').replace(/^10s/,'2010s');(dec[dname]=dec[dname]||[]).push(m)}}
+ for(const [n,l] of Object.entries(groups))if(l.length<12&&n!='Documentaries'){(groups['World Cinema']=groups['World Cinema']||[]).push(...l);delete groups[n]}
+ const film=(name,short,list)=>{list=list.slice().sort((a,b)=>a.rk-b.rk);out.push({name,short,color:hue(name),seed:hseed(name),plex:1,build(r){const o=[];shuffle(list,r).forEach(m=>o.push({k:'c',d:6,big:'Coming up'},pxV(m),...adBreak(r,2)));return o}})};
+ const order=['Danish Films','English Films','Turkish Films','Nordic Films','World Cinema','Documentaries'];
+ Object.keys(groups).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)}).forEach(n=>film(n,n.split(' ')[0].toUpperCase().slice(0,7),groups[n]));
+ ['Golden Age Movies','60s Movies','70s Movies','80s Movies','90s Movies','2000s Movies','2010s Movies','New Movies'].forEach(n=>{if(dec[n]&&dec[n].length>=8)film(n,n.split(' ')[0].toUpperCase().slice(0,7),dec[n])});
+ for(const s of lib.shows){if(s.eps.length<2)continue;out.push({name:s.name,short:s.name.toUpperCase().slice(0,8),color:hue(s.name),seed:hseed(s.name),plex:1,build(){const o=[];s.eps.forEach((e,i)=>{if(i%3==0)o.push({k:'c',d:5,big:'Next episode'});o.push(pxV(e))});return o}})}
+ return out}
+
+const RETRO_RX=/retro/i;
+function pxChannels(lib){const out=pxChannels0(lib);const rM=[];
+ for(const m of lib.movies){const parts=(m.file||'').split(/[\\\/]/).filter(Boolean);if(RETRO_RX.test(m.lib||'')||parts.some(p=>RETRO_RX.test(p)))rM.push(m)}
+ const rS=(lib.shows||[]).filter(s=>RETRO_RX.test(s.lib||'')||RETRO_RX.test(s.name));
+ if(rM.length+rS.length){const name='Retro TV';out.unshift({name,short:'RETRO',color:'#b5651d',seed:hseed(name),plex:1,retro:1,build(r){const q=rS.map(s=>({s,i:0}));const mv=shuffle(rM,r);let mi=0,turn=0,g=0;const o=[];
+  while(g++<6000){const left=q.filter(x=>x.i<x.s.eps.length);if(!left.length&&mi>=mv.length)break;let it=null;
+   if(mi<mv.length&&(turn%3==2||!left.length))it=mv[mi++];else if(left.length){const x=left[Math.floor(r()*left.length)];it=x.s.eps[x.i++]}turn++;if(!it)continue;
+   o.push({k:'c',d:5,big:'Retro TV'},pxV(it),...adBreak(r,2))}return o}})}
+ return out}
+function prepCh(ch){const it=ch.build(rng(ch.seed));let s=0;it.forEach((x,i)=>{x.s=s;s+=x.d;if(x.k=='c'&&!x.sub){const n=it.slice(i+1).find(y=>y.k=='v');x.sub=n?n.t+(n.y?' ('+n.y+')':''):''}});ch.items=it;ch.len=s||1}
+const BASE_N=CHANNELS.length;
+function pxApply(){const was=CHANNELS[st.ch]&&CHANNELS[st.ch].name;CHANNELS.length=BASE_N;
+ if(PX.cfg&&PX.lib){for(const ch of pxChannels(PX.lib)){ch.no=CHANNELS.length+1;prepCh(ch);CHANNELS.push(ch)}}
+ const idx=CHANNELS.findIndex(c=>c.name==was);st.ch=idx>=0?idx:Math.min(st.ch,CHANNELS.length-1)}
+async function pxRefresh(force){if(!PX.cfg)return;if(!await pxConnect()){return}
+ if(!force&&PX.lib&&Date.now()-PX.lib.t<6*3600e3)return;
+ try{const lib=await pxLoadLib();const changed=!PX.lib||JSON.stringify(lib.movies.map(m=>m.rk))!=JSON.stringify(PX.lib.movies.map(m=>m.rk))||lib.shows.length!=PX.lib.shows.length||lib.shows.reduce((a,s)=>a+s.eps.length,0)!=PX.lib.shows.reduce((a,s)=>a+s.eps.length,0);
+  PX.lib=lib;pxSave();if(changed||force){const onPlex=CHANNELS[st.ch]&&CHANNELS[st.ch].plex;pxApply();if(onPlex&&st.on)tune()}}catch(e){}}
+function pxUrl(it,off,sid,burn){if(it.direct&&!burn&&!it._tx)return PX.base+it.pk+'?X-Plex-Token='+PX.cfg.stok;
+ return PX.base+'/video/:/transcode/universal/start.m3u8?path='+encodeURIComponent('/library/metadata/'+it.rk)+'&mediaIndex=0&partIndex=0&protocol=hls&offset='+Math.floor(off||0)+'&fastSeek=1&directPlay=0&directStream=1&videoQuality=100&videoResolution=1280x720&maxVideoBitrate=3000&directStreamAudio=1&subtitles='+(burn?'burn':'none')+'&session='+sid+'&X-Plex-Session-Identifier='+sid+'&X-Plex-Client-Identifier='+pxCid()+'&X-Plex-Product=Static%20TV&X-Plex-Platform=Chrome&X-Plex-Token='+PX.cfg.stok}
+function pxStopTx(){if(PX.curTx&&PX.base){const s=PX.curTx;PX.curTx=null;fetch(PX.base+'/video/:/transcode/universal/stop?session='+s+'&X-Plex-Token='+PX.cfg.stok).catch(()=>{})}}
+let hlsP=null;const nativeHls=!!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+function loadHls(){if(window.Hls)return Promise.resolve(window.Hls);if(!hlsP)hlsP=new Promise((res,rej)=>{const add=(u,next)=>{const s=document.createElement('script');s.src=u;s.onload=()=>res(window.Hls);s.onerror=next;document.head.append(s)};add('hls.min.js',()=>add('https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js',rej))});return hlsP}
+function setSrc(v,src){if(v._hls){try{v._hls.destroy()}catch(e){}v._hls=null}
+ if(/\.m3u8/.test(src)&&(window.MediaSource||!nativeHls)){v.removeAttribute('src');loadHls().then(H=>{if(!H||!H.isSupported()){if(nativeHls)v.src=src;return}const h=new H({maxBufferLength:90,maxMaxBufferLength:240,maxBufferSize:120*1000*1000,backBufferLength:20,startFragPrefetch:true,manifestLoadingMaxRetry:8,manifestLoadingRetryDelay:1500,fragLoadingMaxRetry:8,fragLoadingRetryDelay:1000,nudgeMaxRetry:10});v._hls=h;h.on(H.Events.ERROR,(e,d)=>{if(d&&d.fatal&&v===vid){try{h.destroy()}catch(x){}v._hls=null;skip()}});h.loadSource(src);h.attachMedia(v);h.on(H.Events.MANIFEST_PARSED,()=>{if(v===vid)v.play().catch(()=>{})})}).catch(()=>{if(nativeHls)v.src=src});return}
+ v.src=src}
+/* altyazı: Plex'te seçili dili bulup yakarak oynat (yoksa İngilizce) */
+async function pxSubs(it){try{const m=(await pxq('/library/metadata/'+it.rk)).MediaContainer.Metadata[0];const part=m.Media[0].Part[0];const ss=(part.Stream||[]).filter(x=>x.streamType==3);
+ const L={da:['dan','da','danish','dansk'],en:['eng','en','english'],tr:['tur','tr','turkish','türkçe']};const find=l=>ss.find(x=>L[l].includes(String(x.languageCode||x.language||'').toLowerCase()));
+ const sb=find(st.subs)||find('en');if(!sb)return null;await tfetch(PX.base+'/library/parts/'+part.id+'?subtitleStreamID='+sb.id+'&allParts=1&X-Plex-Token='+PX.cfg.stok,{method:'PUT'},6000);return sb}catch(e){return null}}
+/* YouTube: APK içinde https://statictv.local/yt.html üzerinden (YouTube'un yönlendirme kontrolü için) */
+const YT={on:false,ready:false,pend:null,playing:false};
+const ytSrc=()=>(isTV?'https://statictv.local/yt.html':'yt.html')+'?cc='+(st.subs&&st.subs!='off'?st.subs:'');
+function ytEnsure(){const s=ytSrc();if($('ytf').getAttribute('src')!==s){YT.ready=false;$('ytf').setAttribute('src',s)}}
+function ytSend(m){if(YT.ready){try{$('ytf').contentWindow.postMessage(m,'*')}catch(e){}}else YT.pend=m}
+function ytStop(){if(YT.on){YT.on=false;YT.playing=false;screen.classList.remove('yton');YT.pend=null;ytSend({cmd:'stop'})}}
+addEventListener('message',e=>{const m=e.data;if(!m||!m.yt)return;
+ if(m.ev=='ready'){YT.ready=true;if(YT.pend){const p=YT.pend;YT.pend=null;ytSend(p)}return}
+ if(!YT.on||!cur||!cur.it.yt)return;
+ if(m.ev=='playing'){YT.playing=true;loading(false)}else if(m.ev=='buffering'){if(YT.playing)$('buf').classList.add('on')}
+ else if(m.ev=='ended')play(cur.i+1,0);else if(m.ev=='error')skip()});
+/* ekran boyutu: TV'de pencereyi piksel piksel kapla, kasa görünümünde TV'ye sığdır */
+function fitYt(){const f=$('ytf');if(!f)return;const q=st.ytq||'720';if(q=='auto'){f.style.width='';f.style.height='';f.style.transform='';return}const w=q=='480'?854:1280,h=q=='480'?480:720,W=screen.clientWidth||innerWidth,H=screen.clientHeight||innerHeight,k=Math.min(W/w,H/h);f.style.width=w+'px';f.style.height=h+'px';f.style.right='auto';f.style.bottom='auto';f.style.transformOrigin='0 0';f.style.transform='translate('+Math.round((W-w*k)/2)+'px,'+Math.round((H-h*k)/2)+'px) scale('+k+')'}
+function sizeScreen(){const tv=document.documentElement.classList.contains('tv'),W=window.innerWidth,H=window.innerHeight;
+ document.documentElement.classList.toggle('cab',isTV&&!tv);const tvEl=document.querySelector('.tv');
+ if(tv){screen.style.width=W+'px';screen.style.height=H+'px';tvEl.style.width=''}
+ else{screen.style.width='';tvEl.style.width=isTV?Math.round(Math.min(W*.94,H*.94*1.3))+'px':'';screen.style.height='';screen.style.height=Math.round(screen.clientWidth*.75)+'px'}
+ fitAll()}
+window.addEventListener('resize',()=>setTimeout(sizeScreen,60));
+/* Plex bağlama ekranı (plex.tv/link) */
+let pxPoll=null;
+async function pxLink(){closeMenu();const box=$('plexbox');box.classList.add('on');$('pxCode').textContent='····';$('pxMsg').textContent='Getting a code from Plex…';
+ try{const r=await (await tfetch('https://plex.tv/api/v2/pins?strong=false',{method:'POST',headers:pxHead()},10000)).json();$('pxCode').textContent=r.code;$('pxMsg').textContent='Waiting for you to enter the code…';
+  clearInterval(pxPoll);const until=Date.now()+14*60e3;pxPoll=setInterval(async()=>{if(!box.classList.contains('on')||Date.now()>until){clearInterval(pxPoll);return}
+   try{const x=await (await fetch('https://plex.tv/api/v2/pins/'+r.id,{headers:pxHead()})).json();if(!x.authToken)return;clearInterval(pxPoll);
+    $('pxMsg').textContent='Linked! Finding your Plex server…';PX.cfg=await pxFindServer(x.authToken);pxSave();
+    if(!await pxConnect()){$('pxMsg').textContent='Linked to '+PX.cfg.name+', but the server could not be reached. Is the computer on?';return}
+    $('pxMsg').textContent='Reading your library from '+PX.cfg.name+'…';PX.lib=await pxLoadLib();pxSave();pxApply();
+    const n=CHANNELS.length-BASE_N;$('pxMsg').textContent='Done! '+n+' Plex channels added (from '+(BASE_N+1)+' to '+CHANNELS.length+').';setTimeout(()=>{box.classList.remove('on');setCh(BASE_N)},2500)}catch(e){$('pxMsg').textContent='Something went wrong: '+e.message}},3000)}
+ catch(e){$('pxMsg').textContent='Could not reach plex.tv. Check the internet connection.'}}
+function pxUnlink(){PX.cfg=null;PX.lib=null;PX.base=null;try{localStorage.removeItem('staticTvPlex');localStorage.removeItem('staticTvPlexLib')}catch(e){}pxApply();renderMenu()}
+if(PX.cfg&&PX.lib)pxApply();
+
+/* kar ve parazit sesi */
+const sx=snow.getContext('2d'),img=sx.createImageData(160,120);let snowOn=false,ac=null,noiseGain=null;
+function drawSnow(){if(!snowOn)return;const d=img.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}sx.putImageData(img,0,0);requestAnimationFrame(drawSnow)}
+function audio(){if(ac)return;try{ac=new AudioContext();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;const n=ac.createBufferSource();n.buffer=b;n.loop=true;noiseGain=ac.createGain();noiseGain.gain.value=0;n.connect(noiseGain).connect(ac.destination);n.start()}catch(e){ac=null}}
+function setSnow(on){if(on==snowOn)return;snowOn=on;snow.classList.toggle('on',on);if(on)drawSnow();if(noiseGain)noiseGain.gain.setTargetAtTime(on&&!st.mute&&st.on&&st.noise?.06*st.vol:0,ac.currentTime,.02)}
+function beep(sec){if(!ac||st.mute)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1000;g.gain.value=.04*st.vol;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+sec)}
+/* oynatma */
+const clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function tune(){const ch=CHANNELS[st.ch];const[i,off]=locate(ch,now());play(i,off,true)}
+function play(i,off,fresh){clear();const ch=CHANNELS[st.ch];i=(i+ch.items.length)%ch.items.length;const it=ch.items[i];cur={i,it,off,t0:now()};
+ document.documentElement.style.setProperty('--ch',ch.color);
+ $('adTag').classList.toggle('on',!!it.ad&&ch.short!='ADS');
+ if(it.k=='c'){ytStop();$('third').classList.remove('on');vid.pause();loading(false);later(warmAll,400);$('cardLogo').textContent=ch.no+' · '+ch.name;$('cardBig').textContent=it.big;$('cardSub').textContent=it.sub||'';$('card').classList.add('on');later(()=>play(i+1,0),Math.max(.3,it.d-off)*1000);return}
+ $('card').classList.remove('on');
+ if(it.d-off<2)return play(i+1,0);
+ if(it.yt){pxStopTx();vid.pause();bgStop(1);ytEnsure();YT.on=true;YT.playing=false;screen.classList.add('yton');loading(true);ytSend({cmd:'load',id:it.yt,start:Math.floor(off),vol:st.vol,mute:st.mute});if(!it.ad&&(fresh||off<1))later(()=>showThird(),900);later(()=>{if(!YT.playing)skip()},25000);return}
+ ytStop();
+ if(it.px&&PX.base&&st.subs!='off'&&it.sub===undefined){vid.pause();loading(true);const t1=now();pxSubs(it).then(sb=>{it.sub=sb?1:null;if(cur&&cur.it===it)play(i,off+(now()-t1),fresh)});return}
+ if(it.px&&!PX.base){vid.pause();loading(true);pxConnect().then(ok=>{if(cur&&cur.it===it){if(ok)play(i,off+(now()-t0),fresh);else pxOffline()}});const t0=now();return}
+ const url=urlOf(it);const w=url&&POOL.find(x=>x.dataset.u==url&&x!==vid&&x.readyState>=2);
+ pxStopTx();
+ if(w){if(inBuf(w,off)||Math.abs(w.currentTime-off)>90)w.currentTime=off;swap(w)}
+ else if(it.px&&(!it.direct||it._tx||(st.subs!='off'&&it.sub===1))){const sid='st'+Date.now().toString(36);PX.curTx=sid;vid.dataset.u='';setSrc(vid,pxUrl(it,off,sid,st.subs!='off'&&it.sub===1))}
+ else{vid.dataset.u=url;setSrc(vid,url+(off>1?'#t='+Math.floor(off):''))}
+ vid.volume=st.vol;vid.muted=st.mute;
+ if(vid.readyState>=3)loading(false);else loading(true);
+ vid.play().catch(()=>{});
+ if(!it.ad&&(fresh||off<1))later(()=>showThird(),900);
+ later(()=>{if(vid.readyState<3)skip()},it.px?45000:30000)}
+/* önden yükleme: sıradaki program + yandaki iki kanal arka planda hazır bekler */
+const urlOf=it=>it.yt?null:it.px?(it.direct&&PX.base&&!it._tx&&(st.subs=='off'||it.sub===null)?pxUrl(it):null):A+it.id+'/'+it.f.split('/').map(encodeURIComponent).join('/');
+function pxOffline(){setSnow(false);$('sbBig').textContent='PLEX OFFLINE';$('sbSmall').textContent='Is the computer on? Retrying…';$('standby').classList.add('on');later(()=>pxConnect().then(ok=>{if(ok)tune();else pxOffline()}),15000)}
+function inBuf(v,t){try{for(let k=0;k<v.buffered.length;k++)if(t>=v.buffered.start(k)&&t<=v.buffered.end(k)-1)return true}catch(e){}return false}
+function swap(v){const old=vid;old.pause();old.muted=true;old.classList.add('bg');vid=v;v.classList.remove('bg')}
+let wanted=[];
+function nextVideo(ch,i){for(let k=1;k<8;k++){const it=ch.items[(i+k)%ch.items.length];if(it.k=='v')return it}return null}
+function warmEl(url,off){let v=POOL.find(x=>x.dataset.u==url);
+ if(v){if(v!==vid&&off>1&&Math.abs(v.currentTime-off)>60&&v.readyState>=1)v.currentTime=off;return}
+ v=POOL.find(x=>x!==vid&&!wanted.includes(x.dataset.u));if(!v)return;
+ v.pause();v.muted=true;v.preload='auto';v.dataset.u=url;setSrc(v,url+(off>1?'#t='+Math.floor(off):''));v.load()}
+function bgStop(all){for(const v of POOL){if((v===vid&&!all)||!(v.dataset.u||v.getAttribute('src')))continue;if(v===vid)v.pause();if(v._hls){try{v._hls.destroy()}catch(e){}v._hls=null}v.removeAttribute('src');v.dataset.u='';try{v.load()}catch(e){}}}
+function warmAll(){if(!st.on||!cur)return;if(cur.it.yt){bgStop();return}const t=now(),jobs=[];const nx=nextVideo(CHANNELS[st.ch],cur.i);if(nx&&urlOf(nx))jobs.push([urlOf(nx),0]);
+ for(const d of [1,-1]){const c=CHANNELS[(st.ch+d+CHANNELS.length)%CHANNELS.length];let[i,off]=locate(c,t);let it=c.items[i];if(it.k!='v'||it.d-off<30){it=nextVideo(c,i);off=0}if(it&&urlOf(it))jobs.push([urlOf(it),off?off+5:0])}
+ wanted=jobs.map(j=>j[0]);jobs.forEach(([u,o])=>warmEl(u,o))}
+setInterval(()=>{if(st.on&&!document.hidden)warmAll()},60000);
+function skip(){if(cur&&cur.it.px){pxConnect().then(ok=>{if(ok)play(cur.i+1,0);else pxOffline()});return}setSnow(true);later(()=>play(cur.i+1,0),1200)}
+let loadT=null,bufT=null;
+function loading(on){clearTimeout(loadT);clearTimeout(bufT);$('sbBig').textContent='PLEASE STAND BY';$('sbSmall').textContent='Tuning in…';$('buf').classList.remove('on');if(on){setSnow(true);loadT=setTimeout(()=>{setSnow(false);$('standby').classList.add('on')},700)}else{setSnow(false);$('standby').classList.remove('on')}}
+for(const v of POOL){
+ v.addEventListener('playing',()=>{if(v===vid){loading(false);setTimeout(warmAll,2500)}});
+ v.addEventListener('waiting',()=>{if(v===vid&&vid.currentTime>0&&!$('standby').classList.contains('on')){clearTimeout(bufT);bufT=setTimeout(()=>{if(v===vid&&(v.paused||v.readyState<3))$('buf').classList.add('on')},1500)}});
+ v.addEventListener('timeupdate',()=>{if(v===vid&&$('buf').classList.contains('on')&&v.readyState>=3){$('buf').classList.remove('on')}});
+ v.addEventListener('ended',()=>{if(v===vid)play(cur.i+1,0)});
+ v.addEventListener('error',()=>{if(v===vid){if(!st.on||!vid.getAttribute('src'))return;const it=cur&&cur.it;if(it&&it.px&&it.direct&&!it._tx){it._tx=1;play(cur.i,cur.off+(now()-cur.t0),false);return}skip()}else v.dataset.u=''})}
+/* ekran üstü yazılar */
+const two=n=>String(n).padStart(2,'0');
+function showCh(){const ch=CHANNELS[st.ch];$('chOsd').innerHTML='';const b=document.createElement('div');b.textContent='P'+two(ch.no);const s=document.createElement('small');s.textContent=ch.short;$('chOsd').append(b,s);$('chOsd').classList.add('on');clearTimeout(osdT);osdT=setTimeout(()=>$('chOsd').classList.remove('on'),2800)}
+function showVol(){const n=Math.round(st.vol*20);$('volOsd').innerHTML=(st.mute?'MUTE ':'VOL ')+Array.from({length:20},(_,i)=>'<b class="'+(i<n&&!st.mute?'':'off')+'"></b>').join('');$('volOsd').classList.add('on');clearTimeout(volT);volT=setTimeout(()=>$('volOsd').classList.remove('on'),2000)}
+function showThird(){if(!cur||cur.it.k!='v')return;const ch=CHANNELS[st.ch],it=cur.it;$('thirdK').textContent=(it.ad?'COMMERCIAL':'NOW')+' · '+ch.name;$('thirdT').textContent=it.t+(it.y?' ('+it.y+')':'');$('third').classList.add('on');clearTimeout(thirdT);thirdT=setTimeout(()=>$('third').classList.remove('on'),6000)}
+const hm=t=>{const d=new Date(t*1000);return two(d.getHours())+':'+two(d.getMinutes())};
+function renderGuide(){const t=now(),d=new Date();const g=$('guide');const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ let h='<div class="hd"><span>P100 STATIC TV</span><span>'+days[d.getDay()]+' '+two(d.getDate())+'/'+two(d.getMonth()+1)+' '+two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds())+'</span></div><div class="ttl">TV GUIDE</div>';
+ const N=CHANNELS.length,show=Math.min(5,N);gStart=(gStart+N)%N;
+ for(let q=0;q<show;q++){const ch=CHANNELS[(gStart+q)%N];h+='<div><span class="chn" style="background:'+ch.color+';color:#fff">'+two(ch.no)+' '+ch.name.toUpperCase()+'</span></div>';
+  if(ch.short=='ADS'){h+='<div class="row now"><b>7/24</b><i>Non-stop vintage commercials and PSAs</i></div>';continue}
+  const[i,off]=locate(ch,t);const base=t-off-ch.items[i].s;let rows=0,first=true;
+  for(let k=i;rows<2&&k<i+ch.items.length;k++){const it=ch.items[k%ch.items.length];if(it.k!='v'||it.ad)continue;const len=ch.len;const start=base+it.s+(k>=ch.items.length?len:0);
+   h+='<div class="row'+(first&&start<=t?' now':'')+'"><b>'+(first&&start<=t?'NOW':hm(start))+'</b><i>'+esc(it.t)+(it.y?' ('+it.y+')':'')+'</i></div>';rows++;first=false}}
+ h+='<div class="ft"><span style="color:#f55">■ Close</span><span style="color:var(--grn)">■ CRT</span><span style="color:var(--yel)">■ Info</span></div>';g.innerHTML=h}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* eylemler */
+function power(){st.on=!st.on;setTimeout(applyLook,0);if(!st.on)setSleep(0);$('lamp').classList.toggle('on',st.on);room.style.setProperty('--glow',st.on?'.18':'0');
+ if(st.on){if(PX.cfg)pxRefresh(false);audio();if(ac&&ac.state=='suspended')ac.resume();$('offMsg').style.display='none';$('dot').classList.remove('on');screen.classList.add('booting');setTimeout(()=>screen.classList.remove('booting'),600);$('bars').classList.add('on');beep(.9);setTimeout(()=>{if(!st.on)return;$('bars').classList.remove('on');tune();showCh()},1300)}
+ else{clear();closeMenu();pxStopTx();ytStop();POOL.forEach(v=>{v.pause();v.dataset.u='';v.removeAttribute('src');v.load()});loading(false);$('guide').classList.remove('on');clearInterval(guideTimer);$('card').classList.remove('on');$('adTag').classList.remove('on');$('third').classList.remove('on');$('dot').classList.add('on');setTimeout(()=>{if(!st.on){$('offMsg').style.display='';$('dot').classList.remove('on')}},500);vid.removeAttribute('src');vid.load()}
+ $('knob').style.transform='rotate('+st.ch*360/CHANNELS.length+'deg)';save()}
+function setCh(n){if(!st.on)return;n=(n+CHANNELS.length)%CHANNELS.length;if(n!=st.ch)prevCh=st.ch;st.ch=n;updBug();$('knob').style.transform='rotate('+st.ch*360/CHANNELS.length+'deg)';loading(false);setSnow(true);vid.pause();$('card').classList.remove('on');$('third').classList.remove('on');clear();showCh();later(tune,350);save()}
+function vol(dv){st.vol=Math.min(1,Math.max(0,Math.round((st.vol+dv)*20)/20));st.mute=false;vid.volume=st.vol;vid.muted=false;if(YT.on)ytSend({cmd:'vol',vol:st.vol,mute:false});showVol();save()}
+const isTV=/; wv\)/.test(navigator.userAgent);
+let mSel=0,mItems=[];
+const menuOpen=()=>$('menu').classList.contains('on');
+let mMode='main',sleepEnd=0,sleepT=null;
+const cyc=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
+function settingsList(){const left=sleepEnd?Math.max(1,Math.round((sleepEnd-Date.now())/60000)):0;const L=[
+ {l:'Picture size',r:{fit:'FIT',fill:'FILL SCREEN',stretch:'STRETCH'}[st.pic],a:()=>{st.pic=cyc(['fit','fill','stretch'],st.pic);fitAll()}},
+ {l:'CRT effect',r:['OFF','LIGHT','STRONG'][st.crtLv],a:()=>{st.crtLv=(st.crtLv+1)%3;applyLook()}},
+ {l:'Screen corners',r:st.round?'ROUNDED':'SQUARE',a:()=>{st.round=!st.round;applyLook()}},
+ {l:isTV?'Wooden TV cabinet':'Full screen',r:isTV?(document.documentElement.classList.contains('tv')?'OFF':'ON'):'',a:()=>{ACT.full();setTimeout(fitAll,300)}},
+ {l:'Commercial breaks',r:st.ads?'ON':'OFF',a:()=>{st.ads=!st.ads;adsOn=st.ads;rebuildAll()}},
+ {l:'Subtitles',r:{off:'OFF',da:'DANSK',en:'ENGLISH',tr:'TÜRKÇE'}[st.subs||'off'],a:()=>{st.subs=cyc(['off','da','en','tr'],st.subs||'off');for(const c of CHANNELS)for(const x of c.items)if(x.px)delete x.sub;if(cur&&(cur.it.px||cur.it.yt))setTimeout(tune,50)}},
+ {l:'YouTube quality',r:{'480':'480p (FASTEST)','720':'720p (SMOOTH)',auto:'AUTO (BEST)'}[st.ytq||'720'],a:()=>{st.ytq=cyc(['720','480','auto'],st.ytq||'720');fitYt();if(cur&&cur.it.yt)setTimeout(tune,50)}},
+ {l:'Clock on screen',r:st.clock?'ON':'OFF',a:()=>{st.clock=!st.clock;applyLook()}},
+ {l:'Channel logo',r:st.logo?'ON':'OFF',a:()=>{st.logo=!st.logo;applyLook()}},
+ {l:'Static noise sound',r:st.noise?'ON':'OFF',a:()=>{st.noise=!st.noise}},
+ {l:'Sound',r:st.mute?'MUTED':'ON',a:()=>{ACT.mute()}},
+ {l:'Sleep timer',r:left?left+' MIN LEFT':'OFF',a:()=>{const opts=[0,30,60,90,120];const cur=left?opts.find(o=>o>=left)||0:0;const nx=opts[(opts.indexOf(cur)+1)%opts.length];setSleep(nx)}},
+ {l:'◂ Back',sep:1,a:()=>{mMode='main';mSel=0;renderMenu()}}];
+ return L.map(x=>({...x,a:()=>{x.a();save();if(mMode=='set')renderMenu()}}))}
+function menuList(){if(mMode=='set')return settingsList();
+ const it=[{l:'Settings',r:'▸',a:()=>{mMode='set';mSel=0;renderMenu()}},{l:'TV guide',a:()=>{closeMenu();ACT.guide()}},{l:"What's on now",a:()=>{closeMenu();ACT.info()}}];
+ it.push(PX.cfg?{l:'Plex: '+PX.cfg.name,r:PX.base?'CONNECTED':'OFFLINE',a:()=>{closeMenu();pxRefresh(true)}}:{l:'Link Plex server',r:'NEW',a:pxLink});
+ if(PX.cfg)it.push({l:'Unlink Plex',a:()=>{pxUnlink();closeMenu()}});
+ it.push({l:'Turn TV off',a:()=>{closeMenu();power()}});
+ CHANNELS.forEach((c,i)=>it.push({l:two(c.no)+' '+c.name,r:i==st.ch?'ON AIR':'',chi:i,sep:i==0,a:()=>{closeMenu();if(i!=st.ch)setCh(i)}}));return it}
+function setSleep(min){clearTimeout(sleepT);sleepEnd=0;if(!min)return;sleepEnd=Date.now()+min*60000;sleepT=setTimeout(()=>{sleepEnd=0;if(st.on){showOsdMsg('GOOD NIGHT');setTimeout(()=>{if(st.on)power()},3000)}},min*60000)}
+function showOsdMsg(t){$('chOsd').textContent=t;$('chOsd').classList.add('on');clearTimeout(osdT);osdT=setTimeout(()=>$('chOsd').classList.remove('on'),2800)}
+function rebuildAll(){for(const c of CHANNELS)prepCh(c);if(st.on)tune()}
+function applyLook(){screen.classList.toggle('crt1',st.crtLv==1);screen.classList.toggle('crt2',st.crtLv==2);screen.classList.toggle('round',!!st.round);
+ $('clock').classList.toggle('on',!!(st.clock&&st.on));$('logoBug').classList.toggle('on',!!(st.logo&&st.on));updBug()}
+function updBug(){const ch=CHANNELS[st.ch];$('logoBug').textContent=ch?ch.short:'';const d=new Date();$('clock').textContent=two(d.getHours())+':'+two(d.getMinutes())}
+setInterval(updBug,15000);
+function fitVideo(v){const W=screen.clientWidth,H=screen.clientHeight,vw=v.videoWidth,vh=v.videoHeight;
+ if(!vw||!vh||!W||!H||st.pic=='stretch'){v.style.left=v.style.top='0';v.style.width=v.style.height='100%';return}
+ const ar=vw/vh;let w=W,h=H;if((st.pic=='fit')==(W/H>ar))w=H*ar;else h=W/ar;
+ v.style.width=w+'px';v.style.height=h+'px';v.style.left=((W-w)/2)+'px';v.style.top=((H-h)/2)+'px'}
+function fitAll(){POOL.forEach(fitVideo);fitYt()}
+POOL.forEach(v=>{v.addEventListener('loadedmetadata',()=>fitVideo(v));v.addEventListener('resize',()=>fitVideo(v))});
+window.addEventListener('resize',fitAll);document.addEventListener('fullscreenchange',()=>setTimeout(fitAll,200));
+function renderMenu(){mItems=menuList();mSel=(mSel+mItems.length)%mItems.length;$('mlist').innerHTML=mItems.map((x,i)=>'<li data-i="'+i+'" class="'+(i==mSel?'sel ':'')+(x.sep?'sep':'')+'"><span>'+esc(x.l)+'</span><span>'+esc(x.r||'')+'</span></li>').join('');const se=$('mlist').querySelector('.sel');if(se&&se.scrollIntoView)se.scrollIntoView({block:'nearest'})}
+function openMenu(){if(!st.on)return;$('guide').classList.remove('on');clearInterval(guideTimer);mMode='main';mItems=menuList();mSel=Math.max(0,mItems.findIndex(x=>x.chi===st.ch));$('menu').classList.add('on');renderMenu()}
+function closeMenu(){$('menu').classList.remove('on')}
+$('mlist').addEventListener('click',e=>{const li=e.target.closest('li');if(li){mSel=+li.dataset.i;mItems[mSel].a()}});
+const guideOpen=()=>$('guide').classList.contains('on');
+function digit(d){if(!st.on)return;numBuf+=d;clearTimeout(numT);const N=CHANNELS.length;
+ const go=()=>{const n=parseInt(numBuf,10);numBuf='';if(n>=1&&n<=N){closeMenu();setCh(n-1)}else $('chOsd').classList.remove('on')};
+ $('chOsd').textContent='P'+(numBuf.length<2&&N>9?numBuf+'-':numBuf);$('chOsd').classList.add('on');
+ if(numBuf.length>=2||N<10||parseInt(numBuf+'0',10)>N)numT=setTimeout(go,250);else numT=setTimeout(go,1500)}
+const ACT={
+ power,ch1:()=>setCh(0),ch2:()=>setCh(1),ch3:()=>setCh(2),ch4:()=>setCh(3),ch5:()=>setCh(4),
+ last:()=>{if(prevCh!=null)setCh(prevCh)},
+ ...Object.fromEntries([...'0123456789'].map(d=>['d'+d,()=>digit(d)])),
+ menu:()=>menuOpen()?closeMenu():openMenu(),
+ up:()=>{if(menuOpen()){mSel--;renderMenu()}else if(guideOpen()){gStart--;renderGuide()}else setCh(st.ch+1)},
+ down:()=>{if(menuOpen()){mSel++;renderMenu()}else if(guideOpen()){gStart++;renderGuide()}else setCh(st.ch-1)},
+ left:()=>{if(!menuOpen())ACT.volDown()},right:()=>{if(!menuOpen())ACT.volUp()},
+ back:()=>KE_back(),chUp:()=>setCh(st.ch+1),chDown:()=>setCh(st.ch-1),
+ volUp:()=>st.on&&vol(.05),volDown:()=>st.on&&vol(-.05),
+ mute:()=>{if(!st.on)return;st.mute=!st.mute;vid.muted=st.mute;if(YT.on)ytSend({cmd:'vol',vol:st.vol,mute:st.mute});showVol();save()},
+ guide:()=>{if(!st.on)return;const g=$('guide');const on=!g.classList.contains('on');g.classList.toggle('on',on);clearInterval(guideTimer);if(on){gStart=st.ch;renderGuide();guideTimer=setInterval(renderGuide,1000)}},
+ crt:()=>{st.crtLv=(st.crtLv+1)%3;applyLook();save();showOsdMsg('CRT '+['OFF','LIGHT','STRONG'][st.crtLv])},
+ info:()=>st.on&&(showCh(),showThird()),
+ pause:()=>{clear();pxStopTx();ytStop();POOL.forEach(v=>v.pause());loading(false)},
+ resume:()=>{if(st.on){setSnow(true);tune()}},
+ ok:()=>{if(!st.on)return power();if(menuOpen())return mItems[mSel].a();if($('guide').classList.contains('on'))return ACT.guide();openMenu()},
+ full:()=>{if(isTV){document.documentElement.classList.toggle('tv');setTimeout(sizeScreen,30);return}try{document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen().catch(()=>{})}catch(e){}}};
+document.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>ACT[b.dataset.a]()));
+$('knob').addEventListener('click',()=>st.on?setCh(st.ch+1):power());
+screen.addEventListener('dblclick',ACT.full);
+const KEYS={p:'power',P:'power',ArrowUp:'up',PageUp:'chUp',ArrowDown:'down',PageDown:'chDown',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',o:'menu',O:'menu',Escape:'back',m:'mute',M:'mute',g:'guide',G:'guide',c:'crt',C:'crt',i:'info',I:'info',f:'full',F:'full',...Object.fromEntries([...'0123456789'].map(d=>[d,'d'+d])),l:'last',L:'last'};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const a=KEYS[e.key];if(a=='ok'&&e.target.closest&&e.target.closest('button'))return;if(a){e.preventDefault();ACT[a]()}});
+applyLook();
+$('knob').style.transform='rotate('+st.ch*360/CHANNELS.length+'deg)';
+window.KE={CHANNELS,locate};
+window.KE_act=a=>{if(ACT[a])ACT[a]()};
+window.KE_back=()=>{if($('plexbox').classList.contains('on')){$('plexbox').classList.remove('on');return 'ok'}if(menuOpen()){if(mMode=='set'){mMode='main';mSel=0;renderMenu()}else closeMenu();return 'ok'}if($('guide').classList.contains('on')){ACT.guide();return 'ok'}return 'exit'};
+if(isTV){document.documentElement.classList.add('tv');setTimeout(sizeScreen,0);setTimeout(sizeScreen,800);$('offMsg').innerHTML='The TV is off.<br>Press OK on the remote.';setTimeout(()=>{if(!st.on)power()},700)}
+}
+</script>
+</body>
+</html>
